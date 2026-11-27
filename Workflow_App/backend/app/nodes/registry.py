@@ -21,6 +21,7 @@ from app.nodes.switch import switch_node
 from app.nodes.aqi import aqi_node
 from app.nodes.nlp import nlp_node
 from app.nodes.search_urls import search_urls_node
+from app.nodes.ollama import ollama_node
 
 NODE_REGISTRY = {
     "start": start_node,
@@ -44,4 +45,5 @@ NODE_REGISTRY = {
     "aqi": aqi_node,
     "nlp": nlp_node,
     "search_urls": search_urls_node,
+    "ollama": ollama_node,
 }

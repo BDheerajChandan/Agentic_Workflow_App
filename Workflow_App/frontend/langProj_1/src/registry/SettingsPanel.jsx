@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useReactFlow } from "reactflow";
 import { settingsRegistry, variableCapableNodes } from "./node_registration";
 import VariableSection from "./settings/VariableSection";
+import { ExpandableInput } from "./settings/ExpandableText";
 import {
   panel, panelHeader, panelTitle, panelSub, closeBtn, panelBody, infoStyle, infoBox,
   fieldWrap, lbl, inp, miniBtn, miniBtnDisabled,
@@ -99,12 +100,13 @@ export default function SettingsPanel({
         <div style={fieldWrap}>
           <label style={lbl}>AKA / Display Name (optional)</label>
           <div style={{ display: "flex", gap: 6 }}>
-            <input
-              value={localData.aka ?? ""}
+            <ExpandableInput
+              label="AKA / Display Name (optional)"
+              value={localData.aka}
               placeholder={node.type}
-              maxLength={60}
-              onChange={(e) => patch({ aka: e.target.value })}
-              style={{ ...inp, flex: 1 }}
+              inputProps={{ maxLength: 60 }}
+              onChange={(val) => patch({ aka: val })}
+              style={inp}
             />
             <button
               type="button"

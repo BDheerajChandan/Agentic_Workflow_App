@@ -34,7 +34,10 @@ def chunk_text(chunk) -> str:
 
 def terminal_generate_ids(nodes, edges, node_type: str = "rag_generate") -> set:
     """Generate nodes with no other generate node downstream: only these are streamed live."""
-    gens = {n.id for n in nodes if n.type == node_type}
+    gens = {
+        n.id for n in nodes
+        if n.type == node_type or (node_type == "rag_generate" and n.type == "ollama")
+    }
     adj: dict = {}
     for e in edges:
         adj.setdefault(e.source, []).append(e.target)

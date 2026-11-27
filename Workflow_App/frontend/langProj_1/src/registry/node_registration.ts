@@ -18,6 +18,7 @@ import SwitchNode from "../nodes/switch/SwitchNode.jsx";
 import AqiNode from "../nodes/aqi/AqiNode.jsx";
 import NlpNode from "../nodes/nlp/NlpNode.jsx";
 import SearchUrlsNode from "../nodes/search_urls/SearchUrlsNode.jsx";
+import OllamaNode from "../nodes/ollama/OllamaNode.jsx";
 
 import StartSettings from "./settings/startSettings.jsx";
 import TypeConverterSettings from "./settings/typeConverterSettings.jsx";
@@ -36,6 +37,7 @@ import SwitchSettings from "./settings/switchSettings.jsx";
 import AqiSettings from "./settings/aqiSettings.jsx";
 import NlpSettings from "./settings/nlpSettings.jsx";
 import SearchUrlsSettings from "./settings/searchUrlsSettings.jsx";
+import OllamaSettings from "./settings/ollamaSettings.jsx";
 
 export const nodeTypes = {
   start: StartNode,
@@ -57,6 +59,7 @@ export const nodeTypes = {
   aqi: AqiNode,
   nlp: NlpNode,
   search_urls: SearchUrlsNode,
+  ollama: OllamaNode,
 };
 
 export const settingsRegistry: Record<string, any> = {
@@ -79,6 +82,7 @@ export const settingsRegistry: Record<string, any> = {
   aqi: AqiSettings,
   nlp: NlpSettings,
   search_urls: SearchUrlsSettings,
+  ollama: OllamaSettings,
 };
 
 // Nodes whose Settings Panel shows the Variable (Assign / Read) section.
@@ -101,6 +105,7 @@ export const variableCapableNodes = new Set<string>([
   "aqi",
   "nlp",
   "search_urls",
+  "ollama"
 ]);
 
 // Default node.data applied when a node is dropped on the canvas.
@@ -183,6 +188,13 @@ export const nodeDefaults: Record<string, Record<string, any>> = {
     suggestion: { instructions: "", required: false },
     questions: { source: "static", questions: [], file_name: "", file_questions: [] },
   },
+  ollama: {
+    ollama_engine: "server",
+    task: "generate", chat_model: "", embedding_model: "",
+    system_prompt: "", user_prompt: "", temperature: 0.3,
+    source_locality: "nonlocal", source: "", source_type: "",
+    chunk_size: 500, chunk_overlap: 100, k: 5,
+  },
 };
 
 // Extra sidebar entries (appended to the canvas sidebar list).
@@ -199,4 +211,5 @@ export const extraSidebarNodes = [
   { type: "aqi",              label: "AQI",              icon: "🌫", color: "#a3e635", bg: "rgba(163,230,53,0.08)",  border: "rgba(163,230,53,0.3)",  desc: "City air quality + download" },
   { type: "nlp",              label: "NLP",              icon: "🧬", color: "#fb7185", bg: "rgba(251,113,133,0.08)", border: "rgba(251,113,133,0.3)", desc: "19 selectable NLP features" },
   { type: "search_urls",      label: "Search_URLs",      icon: "🔎", color: "#38bdf8", bg: "rgba(56,189,248,0.08)",  border: "rgba(56,189,248,0.3)",  desc: "DuckDuckGo / Google → URLs" },
+  { type: "ollama", label: "Ollama", icon: "🦙", color: "#cbd5e1", bg: "rgba(203,213,225,0.08)", border: "rgba(203,213,225,0.3)", desc: "Local models: generate / retrieve" },
 ];

@@ -3,7 +3,8 @@
 import React from "react";
 import { BASE_URL } from "../../services/api";
 import { useAttachments, AttachButton, AttachmentList } from "../../components/files/AttachmentBar";
-import { fieldWrap, lbl, inp, sectionNote } from "./styles";
+import { TextAreaField } from "./fields";
+import { fieldWrap, lbl, sectionNote } from "./styles";
 
 export default function StartSettings({ globalInput, onGlobalInputChange, localData, patch, flowId }) {
   const att = useAttachments(
@@ -19,16 +20,14 @@ export default function StartSettings({ globalInput, onGlobalInputChange, localD
         Entry point of the workflow. The value below is the initial input
         passed to the graph when Run is clicked.
       </div>
-      <div style={fieldWrap}>
-        <label style={lbl}>Input value</label>
-        <textarea
-          value={globalInput ?? ""}
-          placeholder="Enter starting input…"
-          onChange={(e) => onGlobalInputChange(e.target.value)}
-          rows={5}
-          style={{ ...inp, resize: "vertical", lineHeight: 1.5 }}
-        />
-      </div>
+
+      <TextAreaField
+        label="Input value"
+        value={globalInput}
+        onChange={(val) => onGlobalInputChange(val)}
+        placeholder="Enter starting input…"
+        rows={5}
+      />
 
       <div style={fieldWrap}>
         <label style={lbl}>Attachments</label>

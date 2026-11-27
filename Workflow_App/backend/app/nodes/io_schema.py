@@ -263,6 +263,21 @@ NODE_IO: dict[str, dict] = {
             {"key": "message",        "label": "Message",              "resolve": _cv_path("message")},
         ],
     },
+    "ollama": {
+        "inputs": [
+            {"key": "question", "label": "Question", "state_key": "current_value"},
+            {"key": "context", "label": "Context", "state_key": "variable_context", "transient": True},
+        ],
+        "outputs": [
+            {"key": "response", "label": "Ollama Response", "resolve": lambda r: r.get("current_value")},
+            {"key": "documents", "label": "Retriever Output", "resolve": _docs_text},
+            {
+                "key": "average_confidence",
+                "label": "Average Confidence",
+                "resolve": lambda r: (r.get("data") or {}).get("average_confidence"),
+            },
+        ],
+    },
 }
 
 _DEFAULT_IO: dict = {

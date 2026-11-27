@@ -22,6 +22,7 @@ from app.routers.aqi_router import router as aqi_router
 from app.routers.nlp_router import router as nlp_router
 from app.routers.search_router import router as search_router
 from app.routers.documentation_router import router as documentation_router
+from app.routers.ollama_router import router as ollama_router
 from app.app_info import router as app_info_router
 from app.database import file_repository
 from app import runtime
@@ -70,6 +71,7 @@ app.include_router(nlp_router)
 app.include_router(app_info_router)
 app.include_router(search_router)
 app.include_router(documentation_router)
+app.include_router(ollama_router)
 
 @app.get("/")
 def root():

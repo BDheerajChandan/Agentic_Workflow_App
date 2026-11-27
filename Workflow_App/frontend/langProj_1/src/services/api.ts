@@ -221,6 +221,20 @@ export const listProviderModels = async (payload: ProviderModelsRequest) => {
   return res.data as { provider: ProviderId; models: string[] };
 };
 
+export interface OllamaModelsResponse {
+  source: string | null;
+  models: string[];
+  chat_models: string[];
+  embedding_models: string[];
+  error: boolean;
+  message: string | null;
+}
+
+export const listOllamaModels = async (engine: "server" | "local" = "server") => {
+  const res = await axios.post(`${BASE_URL}/ollama/models`, null, { params: { engine } });
+  return res.data as OllamaModelsResponse;
+};
+
 // ─── Variables ────────────────────────────────────────────────────────────────
 
 export interface Variable {

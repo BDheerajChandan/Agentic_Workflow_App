@@ -5,6 +5,7 @@ import { browseLocalPath } from "../../services/api";
 import {
   Field, SelectField, ModeToggle, ApiKeyField, ProviderField, ModelField, ENV_KEY_NAMES,
 } from "./fields";
+import { ExpandableInput } from "./ExpandableText";
 import {
   fieldWrap, lbl, inp, toggle, toggleBtn, browseBtnStyle, infoBox, sectionNote,
 } from "./styles";
@@ -107,13 +108,12 @@ export default function RagRetrieveSettings({ localData, patch, selectedNodeId }
         <div style={fieldWrap}>
           <label style={lbl}>Path (file / folder / comma-separated)</label>
           <div style={{ display: "flex", gap: 6 }}>
-            <input
-              value={localData.local_path ?? ""}
+            <ExpandableInput
+              label="Path (file / folder / comma-separated)"
+              value={localData.local_path}
               placeholder="/path/to/file.pdf  or  /path/to/folder"
-              onChange={(e) =>
-                patch({ local_path: e.target.value, source: e.target.value })
-              }
-              style={{ ...inp, flex: 1 }}
+              onChange={(val) => patch({ local_path: val, source: val })}
+              style={inp}
             />
             <button
               onClick={handleBrowse}

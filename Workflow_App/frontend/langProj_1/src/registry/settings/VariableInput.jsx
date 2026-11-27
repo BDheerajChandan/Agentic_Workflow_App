@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useReactFlow } from "reactflow";
 import { getNodeIO, listVariables, resolveNodeIO } from "../../services/api";
 import { fieldWrap, lbl, inp, miniBtn, sectionNote } from "./styles";
+import { useMaximize } from "./ExpandableText";
 
 let ioPromise = null;
 const loadIO = () => {
@@ -99,6 +100,7 @@ export default function VariableInput({
   };
 
   const Control = multiline ? "textarea" : "input";
+    const { button: maxButton, modal: maxModal } = useMaximize({ label, value, onChange, placeholder });
 
   return (
     <div style={fieldWrap}>
@@ -119,7 +121,9 @@ export default function VariableInput({
         >
           {"{ }"}
         </button>
+        {maxButton}
       </div>
+      {maxModal}
 
       {open && (
         <div

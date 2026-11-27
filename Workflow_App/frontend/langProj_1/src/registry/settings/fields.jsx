@@ -7,6 +7,7 @@ import {
   infoBox, sectionNote,
 } from "./styles";
 import useProviderModels from "./useProviderModels";
+import { useMaximize } from "./ExpandableText";
 
 export const PROVIDER_OPTIONS = [
   { value: "openai", label: "OpenAI" },
@@ -35,26 +36,36 @@ export function NativeSelect({ value, onChange, options }) {
 }
 
 export function Field({ label, value, onChange, type = "text", placeholder = "" }) {
+  const expandable = type === "text";
+  const { button, modal } = useMaximize({ label, value, onChange, placeholder });
   return (
     <div style={fieldWrap}>
       <label style={lbl}>{label}</label>
-      <input
-        type={type}
-        value={value ?? ""}
-        placeholder={placeholder}
-        onChange={(e) =>
-          onChange(type === "number" ? Number(e.target.value) : e.target.value)
-        }
-        style={inp}
-      />
+      <div style={{ display: "flex", gap: 6 }}>
+        <input
+          type={type}
+          value={value ?? ""}
+          placeholder={placeholder}
+          onChange={(e) =>
+            onChange(type === "number" ? Number(e.target.value) : e.target.value)
+          }
+          style={{ ...inp, flex: 1, minWidth: 0 }}
+        />
+        {expandable && button}
+      </div>
+      {expandable && modal}
     </div>
   );
 }
 
 export function TextAreaField({ label, value, onChange, placeholder = "", rows = 4 }) {
+  const { button, modal } = useMaximize({ label, value, onChange, placeholder });
   return (
     <div style={fieldWrap}>
-      <label style={lbl}>{label}</label>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 5 }}>
+        <label style={{ ...lbl, marginBottom: 0 }}>{label}</label>
+        {button}
+      </div>
       <textarea
         value={value ?? ""}
         placeholder={placeholder}
@@ -62,6 +73,7 @@ export function TextAreaField({ label, value, onChange, placeholder = "", rows =
         onChange={(e) => onChange(e.target.value)}
         style={{ ...inp, resize: "vertical", lineHeight: 1.5 }}
       />
+      {modal}
     </div>
   );
 }
