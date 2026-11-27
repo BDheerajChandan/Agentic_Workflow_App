@@ -26,7 +26,7 @@ import { nodeTypes, nodeDefaults, extraSidebarNodes } from "../../registry/node_
 import SettingsPanel from "../../registry/SettingsPanel";
 import NodeStatesModal from "../NodeStatesModal";
 import RunHistoryModal from "../RunHistoryModal";
-import { buildOutputDisplay } from "../../utils/outputDisplay";
+import { buildOutputDisplay, displayToText } from "../../utils/outputDisplay";
 import { flowPath } from "../../utils/routes";
 import { downloadJson } from "../../utils/download";
 import { buildExport, parseImport, prepareImport } from "../../utils/flowTransfer";
@@ -823,13 +823,15 @@ function FlowCanvas({ routeSlug, groupId, onBack }) {
                 );
                 const done = await completeHitl(result?.result ?? result, present);
                 setRunningNodeId(null);
-                return buildOutputDisplay({
+                const shown = await buildOutputDisplay({
                   nodes,
                   flowId,
                   result: done.result,
                   traces,
                   display: done.display ?? display,
                 });
+                const outMode = nodes.find((n) => n.type === "output")?.data?.display?.mode || "entire";
+                return displayToText(shown, outMode);
               }}
             />
           </div>

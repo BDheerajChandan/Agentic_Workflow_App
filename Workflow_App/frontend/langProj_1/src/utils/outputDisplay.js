@@ -4,6 +4,22 @@
 
 import { listVariables } from "../services/api";
 
+// Chat text for Playground: values only (no keys, no JSON wrapper).
+export function displayToText(value, mode = "entire") {
+  const one = (v) =>
+    v === null || v === undefined ? "" : typeof v === "string" ? v.trim() : JSON.stringify(v, null, 2);
+
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    if (mode === "entire") {
+      // Full workflow state: same pick order as the Chatbot.
+      const picked = one(value.final_output) || one(value.answer) || one(value.current_value);
+      if (picked) return picked;
+    }
+    return Object.values(value).map(one).filter(Boolean).join("\n\n");
+  }
+  return one(value);
+}
+
 export async function buildOutputDisplay({ nodes, flowId, result, traces, display: resolved }) {
   // Server-resolved display (same resolver the Chatbot uses) wins; the code below is the fallback.
   if (resolved !== undefined) return resolved;

@@ -61,10 +61,17 @@ def resolve_output_display(nodes, result, traces, variable_defs):
 
     return result
 
-
-def render_reply(value) -> str:
+def _value_text(value) -> str:
     if value is None:
         return ""
     if isinstance(value, str):
         return value.strip()
     return json.dumps(value, indent=2, ensure_ascii=False, default=str)
+
+
+def render_reply(value) -> str:
+    # Chat shows values only (no keys / no JSON wrapper) for variables / nodes display modes.
+    if isinstance(value, dict):
+        parts = [_value_text(v) for v in value.values()]
+        return "\n\n".join(p for p in parts if p)
+    return _value_text(value)
