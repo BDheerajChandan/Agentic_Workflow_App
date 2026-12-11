@@ -14,7 +14,8 @@ export type NodeType =
   | "python_functions"
   | "time_operation"
   | "hitl"
-  | "file_reader";
+  | "file_reader"
+  | "language_translator";
 
 export interface GraphNode {
   id: string;

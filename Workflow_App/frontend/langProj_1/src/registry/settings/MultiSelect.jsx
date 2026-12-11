@@ -9,7 +9,8 @@ const chip = {
   color: "#cbd5e1", fontSize: 11, maxWidth: "100%",
 };
 
-export default function MultiSelect({ label, options, value, onChange, placeholder = "Select…" }) {
+// export default function MultiSelect({ label, options, value, onChange, placeholder = "Select…" }) {
+export default function MultiSelect({ label, options, value, onChange, placeholder = "Select…", noun = "Features" }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const selected = Array.isArray(value) ? value : [];
@@ -46,7 +47,7 @@ export default function MultiSelect({ label, options, value, onChange, placehold
 
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         <button type="button" style={miniBtn} onClick={() => setOpen((o) => !o)}>
-          {open ? "▲ Hide Features" : "▼ Choose Features"}
+          {open ? `▲ Hide ${noun}` : `▼ Choose ${noun}`}
         </button>
         <button type="button" style={miniBtn} onClick={() => onChange(options.map((o) => o.value))}>
           Select All

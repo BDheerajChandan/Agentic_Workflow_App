@@ -28,7 +28,7 @@ from app.database import file_repository
 from app import runtime
 from app.resume import scheduler_loop
 from app import db
-
+from app.routers.translator_router import router as translator_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -72,6 +72,7 @@ app.include_router(app_info_router)
 app.include_router(search_router)
 app.include_router(documentation_router)
 app.include_router(ollama_router)
+app.include_router(translator_router)
 
 @app.get("/")
 def root():

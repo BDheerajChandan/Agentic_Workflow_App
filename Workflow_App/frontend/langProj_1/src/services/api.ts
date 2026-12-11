@@ -631,3 +631,8 @@ export const deleteFlowDocumentation = async (flowId: number) => {
   const res = await axios.delete(`${BASE_URL}/flows/${flowId}/documentation`);
   return res.data as { message: string };
 };
+
+export const listTranslatorLanguages = async () => {
+  const res = await axios.get(`${BASE_URL}/translator/languages`);
+  return res.data as { languages: { name: string; code: string }[] };
+};

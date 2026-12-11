@@ -61,6 +61,34 @@ def _nlp_io(config):
         outs.append({"key": f, "label": LABELS[f], "resolve": _cv_path("results", f)})
     return {"inputs": _NLP_INPUTS, "outputs": outs}
 
+_LT_INPUTS = [
+    {"key": "value", "label": "Input Text", "state_key": "current_value"},
+]
+
+
+def _lt_fixed():
+    return [
+        {"key": "result",          "label": "Full Response (JSON)",  "resolve": lambda r: r.get("current_value")},
+        {"key": "original_text",   "label": "Original Text",         "resolve": _cv_path("original_text")},
+        {"key": "source_name",     "label": "Source Language Name",  "resolve": _cv_path("source_language", "name")},
+        {"key": "source_code",     "label": "Source Language Code",  "resolve": _cv_path("source_language", "code")},
+        {"key": "translations",    "label": "All Translations",      "resolve": _cv_path("translations")},
+        {"key": "errors",          "label": "Translation Errors",    "resolve": _cv_path("errors")},
+        {"key": "status",          "label": "Status",                "resolve": _cv_path("status")},
+    ]
+
+
+def _lt_io(config):
+    from app.nodes.language_translator import language_name, selected_codes
+    outs = _lt_fixed()
+    for code in selected_codes(config):
+        outs.append({
+            "key": "translation_" + code.replace("-", "_"),
+            "label": f"{language_name(code)} Translation",
+            "resolve": _cv_path("translations", code, "text"),
+        })
+    return {"inputs": _LT_INPUTS, "outputs": outs}
+
 NODE_IO: dict[str, dict] = {
     "start": {
         "inputs": [
@@ -277,6 +305,11 @@ NODE_IO: dict[str, dict] = {
                 "resolve": lambda r: (r.get("data") or {}).get("average_confidence"),
             },
         ],
+    },
+    "language_translator": {
+        "dynamic": _lt_io,
+        "inputs": _LT_INPUTS,
+        "outputs": _lt_fixed(),
     },
 }
 

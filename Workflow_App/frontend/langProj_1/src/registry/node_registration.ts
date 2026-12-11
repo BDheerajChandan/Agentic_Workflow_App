@@ -38,6 +38,8 @@ import AqiSettings from "./settings/aqiSettings.jsx";
 import NlpSettings from "./settings/nlpSettings.jsx";
 import SearchUrlsSettings from "./settings/searchUrlsSettings.jsx";
 import OllamaSettings from "./settings/ollamaSettings.jsx";
+import LanguageTranslatorNode from "../nodes/language_translator/LanguageTranslatorNode.jsx";
+import LanguageTranslatorSettings from "./settings/languageTranslatorSettings.jsx";
 
 export const nodeTypes = {
   start: StartNode,
@@ -60,6 +62,7 @@ export const nodeTypes = {
   nlp: NlpNode,
   search_urls: SearchUrlsNode,
   ollama: OllamaNode,
+  language_translator: LanguageTranslatorNode,
 };
 
 export const settingsRegistry: Record<string, any> = {
@@ -83,6 +86,7 @@ export const settingsRegistry: Record<string, any> = {
   nlp: NlpSettings,
   search_urls: SearchUrlsSettings,
   ollama: OllamaSettings,
+  language_translator: LanguageTranslatorSettings,
 };
 
 // Nodes whose Settings Panel shows the Variable (Assign / Read) section.
@@ -105,7 +109,8 @@ export const variableCapableNodes = new Set<string>([
   "aqi",
   "nlp",
   "search_urls",
-  "ollama"
+  "ollama",
+  "language_translator"
 ]);
 
 // Default node.data applied when a node is dropped on the canvas.
@@ -195,6 +200,7 @@ export const nodeDefaults: Record<string, Record<string, any>> = {
     source_locality: "nonlocal", source: "", source_type: "",
     chunk_size: 500, chunk_overlap: 100, k: 5,
   },
+    language_translator: { config_mode: "static", input_value: "", target_languages: [] },
 };
 
 // Extra sidebar entries (appended to the canvas sidebar list).
@@ -212,4 +218,5 @@ export const extraSidebarNodes = [
   { type: "nlp",              label: "NLP",              icon: "🧬", color: "#fb7185", bg: "rgba(251,113,133,0.08)", border: "rgba(251,113,133,0.3)", desc: "19 selectable NLP features" },
   { type: "search_urls",      label: "Search_URLs",      icon: "🔎", color: "#38bdf8", bg: "rgba(56,189,248,0.08)",  border: "rgba(56,189,248,0.3)",  desc: "DuckDuckGo / Google → URLs" },
   { type: "ollama", label: "Ollama", icon: "🦙", color: "#cbd5e1", bg: "rgba(203,213,225,0.08)", border: "rgba(203,213,225,0.3)", desc: "Local models: generate / retrieve" },
+    { type: "language_translator", label: "Language Translator", icon: "🌐", color: "#818cf8", bg: "rgba(129,140,248,0.08)", border: "rgba(129,140,248,0.3)", desc: "Auto-detect → multi-language" },
 ];
