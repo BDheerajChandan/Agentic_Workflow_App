@@ -86,3 +86,4 @@ duckduckgo_search== 8.1.1
 msgpack==1.2.4
 
 ollama==0.6.3
+deep-translator==1.11.4
