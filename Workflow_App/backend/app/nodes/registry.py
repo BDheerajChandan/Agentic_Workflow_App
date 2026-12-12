@@ -23,6 +23,7 @@ from app.nodes.nlp import nlp_node
 from app.nodes.search_urls import search_urls_node
 from app.nodes.ollama import ollama_node
 from app.nodes.language_translator import language_translator_node
+from app.nodes.web_scraper import web_scraper_node
 
 NODE_REGISTRY = {
     "start": start_node,
@@ -48,4 +49,5 @@ NODE_REGISTRY = {
     "search_urls": search_urls_node,
     "ollama": ollama_node,
     "language_translator": language_translator_node,
+    "web_scraper": web_scraper_node,
 }

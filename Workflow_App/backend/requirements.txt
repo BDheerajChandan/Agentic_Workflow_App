@@ -35,10 +35,7 @@ asyncpg==0.31.0
 pypdf==6.19.0
 python-pptx==1.0.2
  
-# Web / URL extraction
-requests==2.34.2
-beautifulsoup4==4.15.0
-newspaper3k==0.2.8
+
  
 # Pydantic
 pydantic==2.13.5
@@ -54,7 +51,8 @@ pandas==3.1.0
 openpyxl==3.1.5
 xlrd==2.0.2
 striprtf==0.0.34
-chardet==7.7.0
+# chardet==7.7.0
+chardet==5.2.0
 langdetect==1.0.9
 pycountry==26.2.16
 
@@ -87,3 +85,19 @@ msgpack==1.2.4
 
 ollama==0.6.3
 deep-translator==1.11.4
+
+
+# Web / URL extraction
+requests==2.34.2
+beautifulsoup4==4.15.0
+newspaper3k==0.2.8
+httpx==0.29.0
+aiohttp==3.14.5
+lxml_html_clean==0.4.7
+html5lib==1.1
+trafilatura==2.4.0
+readability-lxml==0.9
+goose3==3.1.22
+feedparser==6.0.14
+scrapy==2.20.0
+selenium==4.54.0

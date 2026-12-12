@@ -89,6 +89,34 @@ def _lt_io(config):
         })
     return {"inputs": _LT_INPUTS, "outputs": outs}
 
+_WS_INPUTS = [
+    {"key": "url", "label": "URL", "state_key": "current_value"},
+]
+
+
+def _ws_outputs():
+    return [
+        {"key": "text",                     "label": "Scraped Text",             "resolve": _cv_path("text")},
+        {"key": "title",                    "label": "Page Title",               "resolve": _cv_path("title")},
+        {"key": "url",                      "label": "Original URL",             "resolve": _cv_path("url")},
+        {"key": "final_url",                "label": "Final URL",                "resolve": _cv_path("final_url")},
+        {"key": "status_code",              "label": "HTTP Status Code",         "resolve": _cv_path("status_code")},
+        {"key": "html",                     "label": "HTML",                     "resolve": _cv_path("html")},
+        {"key": "metadata",                 "label": "Metadata",                 "resolve": _cv_path("metadata")},
+        {"key": "links",                    "label": "Links",                    "resolve": _cv_path("links")},
+        {"key": "images",                   "label": "Images",                   "resolve": _cv_path("images")},
+        {"key": "saved_file",               "label": "Saved File (object)",      "resolve": _cv_path("saved_file")},
+        {"key": "saved_filename",           "label": "Saved Filename",           "resolve": _cv_path("saved_file", "filename")},
+        {"key": "saved_path",               "label": "Saved Path",               "resolve": _cv_path("saved_file", "path")},
+        {"key": "character_count",          "label": "Character Count",          "resolve": _cv_path("character_count")},
+        {"key": "original_character_count", "label": "Original Character Count", "resolve": _cv_path("original_character_count")},
+        {"key": "max_characters",           "label": "Max Characters",           "resolve": _cv_path("max_characters")},
+        {"key": "truncated",                "label": "Text Truncated",           "resolve": _cv_path("truncated")},
+        {"key": "technique",                "label": "Technique",                "resolve": _cv_path("technique")},
+        {"key": "status",                   "label": "Status",                   "resolve": _cv_path("status")},
+        {"key": "result",                   "label": "Full Response (JSON)",     "resolve": lambda r: r.get("current_value")},
+    ]
+
 NODE_IO: dict[str, dict] = {
     "start": {
         "inputs": [
@@ -310,6 +338,10 @@ NODE_IO: dict[str, dict] = {
         "dynamic": _lt_io,
         "inputs": _LT_INPUTS,
         "outputs": _lt_fixed(),
+    },
+    "web_scraper": {
+        "inputs": _WS_INPUTS,
+        "outputs": _ws_outputs(),
     },
 }
 
