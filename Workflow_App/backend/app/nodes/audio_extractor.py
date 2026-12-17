@@ -80,7 +80,13 @@ def _decode_soundfile(data: bytes):
 def _decode_ffmpeg(data: bytes):
     exe = shutil.which("ffmpeg")
     if not exe:
-        raise ValueError("This format needs FFmpeg, which is not installed on the server.")
+        try:
+            import imageio_ffmpeg
+            exe = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:  # noqa: BLE001
+            exe = None
+    if not exe:
+        raise ValueError("This format needs FFmpeg: run 'pip install imageio-ffmpeg' or install FFmpeg on the server.")
     try:
         proc = subprocess.run(
             [exe, "-nostdin", "-v", "error", "-i", "pipe:0", "-f", "f32le", "-ac", "1", "-ar", str(TARGET_SR), "pipe:1"],

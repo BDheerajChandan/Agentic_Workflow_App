@@ -103,3 +103,4 @@ scrapy==2.20.0
 selenium==4.54.0
 
 soundfile==0.13.1
+imageio-ffmpeg== 0.8.2

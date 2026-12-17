@@ -5,7 +5,7 @@ def start_node(state, config):
     files = state.get("files") or []
 
     assets = []
-    for a in (config or {}).get("audio_assets") or []:
+    for a in state.get("audio_assets") or (config or {}).get("audio_assets") or []:
         if not isinstance(a, dict):
             continue
         aid = a.get("asset_id") or a.get("id")

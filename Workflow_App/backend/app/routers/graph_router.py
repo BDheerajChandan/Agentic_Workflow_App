@@ -33,6 +33,14 @@ class GraphRunRequest(GraphRequest):
     """Extends GraphRequest with optional flow_id for persistence."""
     flow_id: int | None = None
     files: list[dict[str, Any]] | None = None
+    audio_assets: list[dict[str, Any]] | None = None
+
+
+def _audio_state(assets) -> dict:
+    items = [a for a in (assets or []) if isinstance(a, dict) and a.get("asset_id")]
+    if not items:
+        return {}
+    return {"audio_assets": items, "audio_asset_id": items[0]["asset_id"]}
 
 
 async def _file_state(files) -> dict:
@@ -53,7 +61,7 @@ def _plain(payload: GraphRunRequest):
 
 @router.post("/run")
 async def run_graph(payload: GraphRunRequest):
-    file_state = await _file_state(payload.files)
+    file_state = {**await _file_state(payload.files), **_audio_state(payload.audio_assets)}
     try:
         defs = await db.list_variables()
         graph = build_graph(
@@ -101,7 +109,7 @@ def _run_variables(final_result: dict | None, traces: list[dict]) -> dict:
 
 @router.post("/run-stream")
 async def run_graph_stream(payload: GraphRunRequest):
-    file_state = await _file_state(payload.files)
+    file_state = {**await _file_state(payload.files), **_audio_state(payload.audio_assets)}
     events: "queue.Queue[dict]" = queue.Queue()
     loop = asyncio.get_event_loop()
     defs = await db.list_variables()

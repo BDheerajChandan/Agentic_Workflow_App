@@ -818,13 +818,13 @@ function FlowCanvas({ routeSlug, groupId, onBack }) {
               output={output}
               loading={running}
               onClose={() => setPlaygroundOpen(false)}
-              onSend={async (message, files, present) => {
+              onSend={async (message, files, present, audioAssets = []) => {
                 setRunningNodeId(null);
                 setCompletedNodeIds(new Set());
                 const traces = [];
                 let display;
                 const result = await runGraphStream(
-                  { nodes, edges, input: message, flow_id: flowId, files: playgroundFiles(files) },
+                  { nodes, edges, input: message, flow_id: flowId, files: playgroundFiles(files), audio_assets: audioAssets },
                   (evt) => {
                     if (evt.type === "result" && evt.display !== undefined) display = evt.display;
                     if (evt.type === "node") {
