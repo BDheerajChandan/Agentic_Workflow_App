@@ -20,18 +20,17 @@ def _status(file_id, status, error=None):
 
 
 def read_stored_file(file_id: str, include_results: bool = True) -> dict:
-    record = runtime.run_async(file_repository.get_file_internal(file_id))
+    record, blob = runtime.run_async(file_repository.get_file_data(file_id), timeout=120)
     if not record:
         raise FileError("File not found.")
-    path = storage.path_for(record["storage_key"])
-    if not path.exists():
+    if blob is None:
         raise FileError("The stored file is no longer available.")
-    if path.stat().st_size > MAX_FILE_BYTES:
+    if len(blob) > MAX_FILE_BYTES:
         raise FileError("File exceeds the configured processing size limit.")
 
     _status(file_id, "processing")
     try:
-        data = readers.extract(path, record["file_type"])
+        data = readers.extract(blob, record["file_type"])
     except FileError as exc:
         _status(file_id, "failed", str(exc))
         raise

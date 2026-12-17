@@ -229,27 +229,25 @@ def _convert_legacy(path, kind):
 
 
 # ─── Entry point ─────────────────────────────────────────────────────────────
-def extract(path, kind: str) -> dict:
-    path = Path(path)
+def extract(data: bytes, kind: str) -> dict:
     if kind == "pdf":
-        content, results, meta = _pdf(path)
+        content, results, meta = _pdf(data)
     elif kind == "docx":
-        content, results, meta = _docx(path)
+        content, results, meta = _docx(data)
     elif kind == "pptx":
-        content, results, meta = _pptx(path)
+        content, results, meta = _pptx(data)
     elif kind == "xlsx":
-        content, results, meta = _excel(path, "openpyxl")
+        content, results, meta = _excel(data, "openpyxl")
     elif kind == "xls":
         try:
-            content, results, meta = _excel(path, "xlrd")
+            content, results, meta = _excel(data, "xlrd")
         except FileError:
-            content, results, meta = _convert_legacy(path, "xls")
+            content, results, meta = _convert_legacy(data, "xls")
         except Exception:  # noqa: BLE001
-            content, results, meta = _convert_legacy(path, "xls")
+            content, results, meta = _convert_legacy(data, "xls")
     elif kind in ("doc", "ppt"):
-        content, results, meta = _convert_legacy(path, kind)
+        content, results, meta = _convert_legacy(data, kind)
     else:
-        data = path.read_bytes()
         if kind == "csv":
             content, results, meta = _delimited(data, ",")
         elif kind == "tsv":

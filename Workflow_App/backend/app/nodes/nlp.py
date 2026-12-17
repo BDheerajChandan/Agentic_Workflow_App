@@ -23,15 +23,14 @@ def _audio_files(state):
         return [], "no audio input. Upload a WAV, AIFF or FLAC file and map it to the Audio input."
     files = []
     for fid in ids:
-        rec = runtime.run_async(file_repository.get_file_internal(fid))
+        rec, blob = runtime.run_async(file_repository.get_file_data(fid), timeout=120)
         if not rec:
             return [], f"file not found: {fid}"
         if rec["file_type"] != "audio":
             continue
-        path = storage.path_for(rec["storage_key"])
-        if not path.exists():
+        if blob is None:
             return [], f"stored audio file is no longer available: {rec['original_name']}"
-        files.append((rec["original_name"], path))
+        files.append((rec["original_name"], blob))
     if not files:
         return [], "none of the referenced files is an audio file (WAV, AIFF, FLAC)."
     return files, ""

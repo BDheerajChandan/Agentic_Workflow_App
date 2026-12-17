@@ -11,6 +11,7 @@ import hashlib
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+import io
 
 from app.nlp import utils as U
 from app.nlp.utils import NlpError, NlpDependencyError, opt_b as _b, opt_num as _n, opt_s as _s
@@ -296,9 +297,9 @@ def speech_recognition(ctx, o):
         raise NlpError(f"unsupported speech engine '{engine}'.", "config")
 
     rec, segments = sr.Recognizer(), []
-    for name, path in ctx.audio_files:
+    for name, blob in ctx.audio_files:
         try:
-            with sr.AudioFile(str(path)) as src:
+            with sr.AudioFile(io.BytesIO(blob)) as src:
                 audio = rec.record(src)
         except Exception as exc:  # noqa: BLE001
             raise NlpError(f"could not read audio '{name}': {exc}")

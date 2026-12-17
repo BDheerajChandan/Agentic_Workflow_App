@@ -46,31 +46,25 @@ async def upload(
     saved, errors = [], []
     for up in files:
         name = _safe_name(up.filename)
-        key = storage.new_key()
         try:
             first = await up.read(CHUNK)
             if not first:
                 raise FileError("File is empty.")
             kind = detect_kind(name, first[:8192])
-            size = 0
-            with open(storage.path_for(key), "wb") as fh:
-                chunk = first
-                while chunk:
-                    size += len(chunk)
-                    if size > MAX_FILE_BYTES:
-                        raise FileError(f"File exceeds the {MAX_FILE_BYTES // (1024 * 1024)} MB limit.")
-                    await asyncio.to_thread(fh.write, chunk)
-                    chunk = await up.read(CHUNK)
+            buf, chunk = bytearray(), first
+            while chunk:
+                buf += chunk
+                if len(buf) > MAX_FILE_BYTES:
+                    raise FileError(f"File exceeds the {MAX_FILE_BYTES // (1024 * 1024)} MB limit.")
+                chunk = await up.read(CHUNK)
             mime = mimetypes.guess_type(name)[0] or "application/octet-stream"
             saved.append(await file_repository.create_file(
-                name, key, kind, mime, size, flow_id, bot_id, session_id
+                name, storage.new_key(), kind, mime, len(buf), buf, flow_id, bot_id, session_id
             ))
         except FileError as exc:
-            storage.delete_blob(key)
             errors.append({"file_name": name, "detail": str(exc)})
         except Exception:  # noqa: BLE001
             log.exception("Upload failed")
-            storage.delete_blob(key)
             errors.append({"file_name": name, "detail": "Upload failed."})
         finally:
             await up.close()
@@ -93,5 +87,4 @@ async def delete_file(file_id: str):
     key = await file_repository.delete_file(file_id) if FILE_ID_RE.match(file_id) else None
     if not key:
         raise HTTPException(status_code=404, detail="File not found.")
-    storage.delete_blob(key)
     return {"message": "File deleted."}
