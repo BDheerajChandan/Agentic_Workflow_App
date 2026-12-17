@@ -42,6 +42,8 @@ import LanguageTranslatorNode from "../nodes/language_translator/LanguageTransla
 import LanguageTranslatorSettings from "./settings/languageTranslatorSettings.jsx";
 import WebScraperNode from "../nodes/web_scraper/WebScraperNode.jsx";
 import WebScraperSettings from "./settings/webScraperSettings.jsx";
+import AudioExtractorNode from "../nodes/audio_extractor/AudioExtractorNode.jsx";
+import AudioExtractorSettings from "./settings/audioExtractorSettings.jsx";
 
 export const nodeTypes = {
   start: StartNode,
@@ -66,6 +68,7 @@ export const nodeTypes = {
   ollama: OllamaNode,
   language_translator: LanguageTranslatorNode,
   web_scraper: WebScraperNode,
+  audio_extractor: AudioExtractorNode,
 };
 
 export const settingsRegistry: Record<string, any> = {
@@ -91,6 +94,7 @@ export const settingsRegistry: Record<string, any> = {
   ollama: OllamaSettings,
   language_translator: LanguageTranslatorSettings,
   web_scraper: WebScraperSettings,
+  audio_extractor: AudioExtractorSettings,
 };
 
 // Nodes whose Settings Panel shows the Variable (Assign / Read) section.
@@ -115,7 +119,8 @@ export const variableCapableNodes = new Set<string>([
   "search_urls",
   "ollama",
   "language_translator",
-  "web_scraper"
+  "web_scraper",
+  "audio_extractor"
 ]);
 
 // Default node.data applied when a node is dropped on the canvas.
@@ -210,6 +215,7 @@ export const nodeDefaults: Record<string, Record<string, any>> = {
     config_mode: "static", input_value: "", technique: "",
     save_download: true, retry_value: 3, timeout_seconds: 30, max_characters: 10000,
   },
+  audio_extractor: { config_mode: "static", audio_asset: null, model: "small" },
 };
 
 // Extra sidebar entries (appended to the canvas sidebar list).
@@ -229,4 +235,5 @@ export const extraSidebarNodes = [
   { type: "ollama", label: "Ollama", icon: "🦙", color: "#cbd5e1", bg: "rgba(203,213,225,0.08)", border: "rgba(203,213,225,0.3)", desc: "Local models: generate / retrieve" },
   { type: "language_translator", label: "Language Translator", icon: "🌐", color: "#818cf8", bg: "rgba(129,140,248,0.08)", border: "rgba(129,140,248,0.3)", desc: "Auto-detect → multi-language" },
   { type: "web_scraper", label: "Web Scraper", icon: "🕸️", color: "#34d399", bg: "rgba(52,211,153,0.08)", border: "rgba(52,211,153,0.3)", desc: "13 scraping techniques" },
+  { type: "audio_extractor", label: "Audio Extractor", icon: "🎙️", color: "#f472b6", bg: "rgba(244,114,182,0.08)", border: "rgba(244,114,182,0.3)", desc: "Whisper speech-to-text" },
 ];

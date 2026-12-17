@@ -101,3 +101,5 @@ goose3==3.1.22
 feedparser==6.0.14
 scrapy==2.20.0
 selenium==4.54.0
+
+soundfile==0.13.1

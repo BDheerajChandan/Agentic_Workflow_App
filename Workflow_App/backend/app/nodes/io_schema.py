@@ -117,6 +117,21 @@ def _ws_outputs():
         {"key": "result",                   "label": "Full Response (JSON)",     "resolve": lambda r: r.get("current_value")},
     ]
 
+_AE_INPUTS = [
+    {"key": "audio", "label": "Audio (asset id / file object)", "state_key": "current_value"},
+]
+_AE_OUTPUTS = [
+    {"key": "text",           "label": "Transcription Text",    "resolve": _cv_path("transcription", "text")},
+    {"key": "language_name",  "label": "Detected Language",     "resolve": _cv_path("transcription", "language", "name")},
+    {"key": "language_code",  "label": "Language Code",         "resolve": _cv_path("transcription", "language", "code")},
+    {"key": "audio_asset_id", "label": "Audio Asset ID",        "resolve": _cv_path("audio_asset_id")},
+    {"key": "filename",       "label": "Filename",              "resolve": _cv_path("filename")},
+    {"key": "model",          "label": "Whisper Model",         "resolve": _cv_path("model")},
+    {"key": "duration",       "label": "Duration (seconds)",    "resolve": _cv_path("duration_seconds")},
+    {"key": "status",         "label": "Status",                "resolve": _cv_path("status")},
+    {"key": "result",         "label": "Full Response (JSON)",  "resolve": lambda r: r.get("current_value")},
+]
+
 NODE_IO: dict[str, dict] = {
     "start": {
         "inputs": [
@@ -343,6 +358,7 @@ NODE_IO: dict[str, dict] = {
         "inputs": _WS_INPUTS,
         "outputs": _ws_outputs(),
     },
+    "audio_extractor": {"inputs": _AE_INPUTS, "outputs": _AE_OUTPUTS},
 }
 
 _DEFAULT_IO: dict = {

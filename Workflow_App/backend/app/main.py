@@ -29,12 +29,15 @@ from app import runtime
 from app.resume import scheduler_loop
 from app import db
 from app.routers.translator_router import router as translator_router
+from app.database import audio_repository
+from app.routers.audio_router import router as audio_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     runtime.set_loop(asyncio.get_running_loop())
     await db.init_db()
     await file_repository.ensure_tables()
+    await audio_repository.ensure_tables()
     await db.fail_interrupted_pauses()
     scheduler = asyncio.create_task(scheduler_loop())
     yield
@@ -73,6 +76,7 @@ app.include_router(search_router)
 app.include_router(documentation_router)
 app.include_router(ollama_router)
 app.include_router(translator_router)
+app.include_router(audio_router)
 
 @app.get("/")
 def root():
