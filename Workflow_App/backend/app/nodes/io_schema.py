@@ -140,6 +140,8 @@ NODE_IO: dict[str, dict] = {
         "outputs": [
             {"key": "output", "label": "Start Output", "resolve": lambda r: r.get("current_value")},
             {"key": "files", "label": "Uploaded Files", "resolve": lambda r: r.get("files")},
+            {"key": "audio_asset_id", "label": "Audio Asset ID", "resolve": lambda r: r.get("audio_asset_id")},
+            {"key": "audio_assets", "label": "Audio Assets", "resolve": lambda r: r.get("audio_assets")},
         ],
     },
     "type_converter": {

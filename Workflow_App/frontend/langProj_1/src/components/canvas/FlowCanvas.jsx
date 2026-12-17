@@ -69,6 +69,8 @@ function FlowCanvas({ routeSlug, groupId, onBack }) {
   const [output, setOutput]         = useState(null);
   const [running, setRunning]       = useState(false);
   const [error, setError]           = useState(null);
+  const runSeqRef = useRef(0);
+  
   const [saving, setSaving]         = useState(false);
   const [saveMsg, setSaveMsg]       = useState("");
 
@@ -307,6 +309,11 @@ function FlowCanvas({ routeSlug, groupId, onBack }) {
   const handleRun = async () => {
     timeWatchRef.current?.();
     timeWatchRef.current = null;
+
+    const runId = ++runSeqRef.current;
+    const isCurrent = () => runSeqRef.current === runId;
+
+    setOutput(null);
     setError(null);
     setRunning(true);
     setOutputOpen(true);
@@ -320,6 +327,7 @@ function FlowCanvas({ routeSlug, groupId, onBack }) {
       const result = await runGraphStream(
         { nodes, edges, input, flow_id: flowId, files: collectFiles() },
         (evt) => {
+          if (!isCurrent()) return;
           if (evt.type === "result" && evt.display !== undefined) display = evt.display;
           if (evt.type === "node") {
             if (evt.status === "running") {
@@ -334,31 +342,34 @@ function FlowCanvas({ routeSlug, groupId, onBack }) {
           }
         }
       );
+      if (!isCurrent()) return;
       const done = await completeHitl(result?.result ?? result, presentModal);
-      setOutput(
-        await buildOutputDisplay({
-          nodes,
-          flowId,
-          result: done.result,
-          traces,
-          display: done.display ?? display,
-        })
-      );
+      if (!isCurrent()) return;
+      const built = await buildOutputDisplay({
+        nodes,
+        flowId,
+        result: done.result,
+        traces,
+        display: done.display ?? display,
+      });
+      if (!isCurrent()) return;
+      setOutput(built);
 
       const saved = done.result;
       if (saved?.paused && !saved?.interaction && saved?.pause_id != null) {
         timeWatchRef.current = watchTimePause(saved.pause_id, {
           onFinished: async (o) => {
+            if (!isCurrent()) return;
             timeWatchRef.current = null;
             const ids = Object.keys(o.result?.data?.__nodes || {});
             if (ids.length) setCompletedNodeIds(new Set(ids));
             setError(null);
             setOutputOpen(true);
-            setOutput(
-              await buildOutputDisplay({ nodes, flowId, result: o.result, traces, display: o.display })
-            );
+            const built2 = await buildOutputDisplay({ nodes, flowId, result: o.result, traces, display: o.display });
+            if (isCurrent()) setOutput(built2);
           },
           onError: (msg) => {
+            if (!isCurrent()) return;
             timeWatchRef.current = null;
             setOutputOpen(true);
             setError(msg);
@@ -366,10 +377,12 @@ function FlowCanvas({ routeSlug, groupId, onBack }) {
         });
       }
     } catch (err) {
-      setError(err?.message || "Execution failed");
+      if (isCurrent()) setError(err?.message || "Execution failed");
     } finally {
-      setRunningNodeId(null);
-      setRunning(false);
+      if (isCurrent()) {
+        setRunningNodeId(null);
+        setRunning(false);
+      }
     }
   };
 
@@ -786,7 +799,11 @@ function FlowCanvas({ routeSlug, groupId, onBack }) {
               </div>
             )}
 
-            {!output && !error && (
+            {running && !output && !error && (
+              <div style={styles.outputEmpty}>Running…</div>
+            )}
+
+            {!running && !output && !error && (
               <div style={styles.outputEmpty}>Run the graph to see results here.</div>
             )}
 

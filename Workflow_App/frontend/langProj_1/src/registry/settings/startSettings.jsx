@@ -11,7 +11,11 @@ export default function StartSettings({ globalInput, onGlobalInputChange, localD
     BASE_URL,
     { flow_id: flowId },
     localData?.files || [],
-    (files) => patch({ files })
+    (files) => patch({ files }),
+    {
+      assets: localData?.audio_assets || [],
+      onChange: (audio_assets) => patch({ audio_assets }),
+    }
   );
 
   return (
@@ -35,6 +39,7 @@ export default function StartSettings({ globalInput, onGlobalInputChange, localD
         <AttachmentList att={att} style={{ marginTop: 8 }} />
         <div style={{ ...sectionNote, marginTop: 8, marginBottom: 0 }}>
           Exposed as "Uploaded Files" for Input Value Mapping and passed to File Reader.
+          Audio (MP3, WAV, M4A, MPEG) is stored in PostgreSQL and exposed as "Audio Asset ID".
         </div>
       </div>
     </>

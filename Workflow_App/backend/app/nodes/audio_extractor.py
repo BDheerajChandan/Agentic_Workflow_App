@@ -151,7 +151,12 @@ def audio_extractor_node(state, config):
 
     mode = str(cfg.get("config_mode") or "").strip().lower()
     static_id = asset_id_from(cfg.get("audio_asset"))
-    runtime_id = asset_id_from(state.get("current_value"))
+    runtime_id = (
+        asset_id_from(state.get("current_value"))                       # mapped / connected value wins
+        or asset_id_from(state.get("audio_asset_id"))                   # Start node audio (auto)
+        or asset_id_from(state.get("audio_assets"))
+        or asset_id_from((state.get("data") or {}).get("start_audio_assets"))
+    )
 
     if mode == "static":
         asset_id = static_id

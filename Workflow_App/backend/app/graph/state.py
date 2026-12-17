@@ -15,8 +15,11 @@ class GraphState(TypedDict, total=False):
 
     final_output: Any
 
-    # uploaded file references (public records: file_id, file_name, ...)
     files: Any
+
+    # audio assets uploaded via the Start node (PostgreSQL-backed)
+    audio_assets: Any
+    audio_asset_id: Any
     
     # execution-scoped runtime variables (name -> value)
     variables: Dict[str, Any]
