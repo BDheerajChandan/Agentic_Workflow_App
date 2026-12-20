@@ -44,6 +44,9 @@ import WebScraperNode from "../nodes/web_scraper/WebScraperNode.jsx";
 import WebScraperSettings from "./settings/webScraperSettings.jsx";
 import AudioExtractorNode from "../nodes/audio_extractor/AudioExtractorNode.jsx";
 import AudioExtractorSettings from "./settings/audioExtractorSettings.jsx";
+import TesseractOcrNode from "../nodes/tesseract_ocr/TesseractOcrNode.jsx";
+import TesseractOcrSettings from "./settings/tesseractOcrSettings.jsx";
+import { freshTesseractDefaults } from "./settings/tesseractDefaults.js";
 
 export const nodeTypes = {
   start: StartNode,
@@ -69,6 +72,7 @@ export const nodeTypes = {
   language_translator: LanguageTranslatorNode,
   web_scraper: WebScraperNode,
   audio_extractor: AudioExtractorNode,
+  tesseract_ocr: TesseractOcrNode,
 };
 
 export const settingsRegistry: Record<string, any> = {
@@ -95,6 +99,7 @@ export const settingsRegistry: Record<string, any> = {
   language_translator: LanguageTranslatorSettings,
   web_scraper: WebScraperSettings,
   audio_extractor: AudioExtractorSettings,
+  tesseract_ocr: TesseractOcrSettings,
 };
 
 // Nodes whose Settings Panel shows the Variable (Assign / Read) section.
@@ -120,7 +125,8 @@ export const variableCapableNodes = new Set<string>([
   "ollama",
   "language_translator",
   "web_scraper",
-  "audio_extractor"
+  "audio_extractor",
+  "tesseract_ocr",
 ]);
 
 // Default node.data applied when a node is dropped on the canvas.
@@ -216,6 +222,7 @@ export const nodeDefaults: Record<string, Record<string, any>> = {
     save_download: true, retry_value: 3, timeout_seconds: 30, max_characters: 10000,
   },
   audio_extractor: { config_mode: "static", audio_asset: null, model: "small" },
+  tesseract_ocr: freshTesseractDefaults(),
 };
 
 // Extra sidebar entries (appended to the canvas sidebar list).
@@ -236,4 +243,5 @@ export const extraSidebarNodes = [
   { type: "language_translator", label: "Language Translator", icon: "🌐", color: "#818cf8", bg: "rgba(129,140,248,0.08)", border: "rgba(129,140,248,0.3)", desc: "Auto-detect → multi-language" },
   { type: "web_scraper", label: "Web Scraper", icon: "🕸️", color: "#34d399", bg: "rgba(52,211,153,0.08)", border: "rgba(52,211,153,0.3)", desc: "13 scraping techniques" },
   { type: "audio_extractor", label: "Audio Extractor", icon: "🎙️", color: "#f472b6", bg: "rgba(244,114,182,0.08)", border: "rgba(244,114,182,0.3)", desc: "Whisper speech-to-text" },
+  { type: "tesseract_ocr", label: "Tesseract OCR", icon: "🔤", color: "#a78bfa", bg: "rgba(167,139,250,0.08)", border: "rgba(167,139,250,0.3)", desc: "Image Processing / OCR" },
 ];

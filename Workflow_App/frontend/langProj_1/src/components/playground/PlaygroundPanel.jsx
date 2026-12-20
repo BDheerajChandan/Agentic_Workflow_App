@@ -13,10 +13,15 @@ export default function PlaygroundPanel({ output, onSend, loading, onClose, flow
   const endRef = useRef(null);
 
   const [audioAssets, setAudioAssets] = useState([]);
-  const att = useAttachments(BASE_URL, { flow_id: flowId }, undefined, undefined, {
-    assets: audioAssets,
-    onChange: setAudioAssets,
-  });
+  const [imageAssets, setImageAssets] = useState([]);
+  const att = useAttachments(
+    BASE_URL,
+    { flow_id: flowId },
+    undefined,
+    undefined,
+    { assets: audioAssets, onChange: setAudioAssets },
+    { assets: imageAssets, onChange: setImageAssets }
+  );
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -41,7 +46,7 @@ export default function PlaygroundPanel({ output, onSend, loading, onClose, flow
 
   const handleSend = async () => {
     const text = message.trim();
-    if (!text && att.files.length === 0 && audioAssets.length === 0) return;
+    if (!text && att.files.length === 0 && audioAssets.length === 0 && imageAssets.length === 0) return;
     if (sendingRef.current || att.uploading) return;
 
     sendingRef.current = true;
@@ -49,6 +54,7 @@ export default function PlaygroundPanel({ output, onSend, loading, onClose, flow
 
     const files = att.files;
     const audio = audioAssets;
+    const images = imageAssets;
     setChatHistory((h) => [
       ...h,
       {
@@ -57,15 +63,17 @@ export default function PlaygroundPanel({ output, onSend, loading, onClose, flow
         files: [
           ...files.map((f) => ({ file_id: f.file_id, file_name: f.file_name })),
           ...audio.map((a) => ({ file_id: a.asset_id, file_name: a.filename })),
+          ...images.map((a) => ({ file_id: a.asset_id, file_name: a.filename })),
         ],
       },
     ]);
     setMessage("");
     att.clear();
     setAudioAssets([]);
+    setImageAssets([]);
 
     try {
-      const result = await onSend(text, files, present, audio);
+      const result = await onSend(text, files, present, audio, images);
       setChatHistory((h) => [
         ...h,
         {

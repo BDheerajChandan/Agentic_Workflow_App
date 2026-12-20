@@ -12,5 +12,6 @@ from app.database import (  # noqa: F401
     hitl_repository,
     file_repository,
     audio_repository,
+    image_repository,
     documentation_repository,
 )

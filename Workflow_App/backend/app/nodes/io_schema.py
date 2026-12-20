@@ -132,6 +132,28 @@ _AE_OUTPUTS = [
     {"key": "result",         "label": "Full Response (JSON)",  "resolve": lambda r: r.get("current_value")},
 ]
 
+_TO_INPUTS = [
+    {"key": "image", "label": "Image (asset id / image object)", "state_key": "image_input", "transient": True},
+]
+_TO_OUTPUTS = [
+    {"key": "text",                     "label": "Extracted Text",          "resolve": _cv_path("ocr", "text")},
+    {"key": "ocr",                      "label": "OCR Result (object)",     "resolve": _cv_path("ocr")},
+    {"key": "language",                 "label": "OCR Language",            "resolve": _cv_path("ocr", "language")},
+    {"key": "psm",                      "label": "Page Segmentation Mode",  "resolve": _cv_path("ocr", "psm")},
+    {"key": "average_confidence",       "label": "Average Confidence",      "resolve": _cv_path("ocr", "average_confidence")},
+    {"key": "regions",                  "label": "Word Regions (array)",    "resolve": _cv_path("ocr", "regions")},
+    {"key": "lines",                    "label": "Text Lines (array)",      "resolve": _cv_path("ocr", "lines")},
+    {"key": "orientation",              "label": "Orientation",             "resolve": _cv_path("ocr", "orientation")},
+    {"key": "image_asset_id",           "label": "Image Asset ID",          "resolve": _cv_path("image_asset_id")},
+    {"key": "filename",                 "label": "Filename",                "resolve": _cv_path("filename")},
+    {"key": "processed_image_asset_id", "label": "Processed Image Asset ID", "resolve": _cv_path("processed_image_asset_id")},
+    {"key": "processing",               "label": "Processing / Coordinate Transform", "resolve": _cv_path("processing")},
+    {"key": "skew_angle",               "label": "Skew Angle",              "resolve": _cv_path("processing", "skew", "angle")},
+    {"key": "pixel_analysis",           "label": "Pixel Box Analysis",      "resolve": _cv_path("pixel_analysis")},
+    {"key": "status",                   "label": "Status",                  "resolve": _cv_path("status")},
+    {"key": "result",                   "label": "Full Response (JSON)",    "resolve": lambda r: r.get("current_value")},
+]
+
 NODE_IO: dict[str, dict] = {
     "start": {
         "inputs": [
@@ -142,6 +164,8 @@ NODE_IO: dict[str, dict] = {
             {"key": "files", "label": "Uploaded Files", "resolve": lambda r: r.get("files")},
             {"key": "audio_asset_id", "label": "Audio Asset ID", "resolve": lambda r: r.get("audio_asset_id")},
             {"key": "audio_assets", "label": "Audio Assets", "resolve": lambda r: r.get("audio_assets")},
+            {"key": "image_asset_id", "label": "Image Asset ID", "resolve": lambda r: r.get("image_asset_id")},
+            {"key": "image_assets", "label": "Image Assets", "resolve": lambda r: r.get("image_assets")},
         ],
     },
     "type_converter": {
@@ -361,6 +385,7 @@ NODE_IO: dict[str, dict] = {
         "outputs": _ws_outputs(),
     },
     "audio_extractor": {"inputs": _AE_INPUTS, "outputs": _AE_OUTPUTS},
+    "tesseract_ocr": {"inputs": _TO_INPUTS, "outputs": _TO_OUTPUTS},
 }
 
 _DEFAULT_IO: dict = {

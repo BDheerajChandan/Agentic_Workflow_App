@@ -15,6 +15,10 @@ export default function StartSettings({ globalInput, onGlobalInputChange, localD
     {
       assets: localData?.audio_assets || [],
       onChange: (audio_assets) => patch({ audio_assets }),
+    },
+    {
+      assets: localData?.image_assets || [],
+      onChange: (image_assets) => patch({ image_assets }),
     }
   );
 
@@ -40,6 +44,7 @@ export default function StartSettings({ globalInput, onGlobalInputChange, localD
         <div style={{ ...sectionNote, marginTop: 8, marginBottom: 0 }}>
           Exposed as "Uploaded Files" for Input Value Mapping and passed to File Reader.
           Audio (MP3, WAV, M4A, MPEG) is stored in PostgreSQL and exposed as "Audio Asset ID".
+          Images (PNG, JPG, JPEG, BMP, TIF, TIFF, WEBP) are stored in PostgreSQL and exposed as "Image Asset ID".
         </div>
       </div>
     </>

@@ -17,7 +17,8 @@ export type NodeType =
   | "file_reader"
   | "language_translator"
   | "web_scraper"
-  | "audio_extractor";
+  | "audio_extractor"
+  | "tesseract_ocr";
 
 export interface GraphNode {
   id: string;

@@ -25,6 +25,7 @@ from app.nodes.ollama import ollama_node
 from app.nodes.language_translator import language_translator_node
 from app.nodes.web_scraper import web_scraper_node
 from app.nodes.audio_extractor import audio_extractor_node
+from app.nodes.tesseract_ocr import tesseract_ocr_node
 
 NODE_REGISTRY = {
     "start": start_node,
@@ -52,4 +53,5 @@ NODE_REGISTRY = {
     "language_translator": language_translator_node,
     "web_scraper": web_scraper_node,
     "audio_extractor": audio_extractor_node,
+    "tesseract_ocr": tesseract_ocr_node,
 }

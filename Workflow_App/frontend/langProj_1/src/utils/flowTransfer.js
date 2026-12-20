@@ -195,6 +195,15 @@ export function parseImport(text) {
 }
 
 // ─── Import: resolve variables + file references, return canvas-ready data ───
+async function imageExists(assetId) {
+  try {
+    const res = await fetch(`${BASE_URL}/image/${encodeURIComponent(assetId)}`);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function fileExists(fileId) {
   try {
     const res = await fetch(`${BASE_URL}/files/${encodeURIComponent(fileId)}`);
@@ -241,6 +250,18 @@ export async function prepareImport(payload, flowId) {
         else warnings.push(`'${f?.file_name || f?.file_id}' (node ${n.id}) is not available on this server and was removed.`);
       }
       data.files = kept;
+    }
+    if (Array.isArray(data.image_assets) && data.image_assets.length) {
+      const keptImages = [];
+      for (const a of data.image_assets) {
+        if (a?.asset_id && (await imageExists(a.asset_id))) keptImages.push(a);
+        else warnings.push(`Image '${a?.filename || a?.asset_id}' (node ${n.id}) is not available on this server and was removed.`);
+      }
+      data.image_assets = keptImages;
+    }
+    if (data.image_asset?.id && !(await imageExists(data.image_asset.id))) {
+      warnings.push(`Image '${data.image_asset.filename || data.image_asset.id}' (node ${n.id}) is not available on this server and was removed.`);
+      data.image_asset = null;
     }
     nodes.push({ ...n, position: n.position || { x: 100, y: 100 }, data });
   }

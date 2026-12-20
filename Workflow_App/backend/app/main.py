@@ -31,6 +31,9 @@ from app import db
 from app.routers.translator_router import router as translator_router
 from app.database import audio_repository
 from app.routers.audio_router import router as audio_router
+from app.database import image_repository
+from app.routers.image_router import router as image_router
+from app.routers.tesseract_router import router as tesseract_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -38,6 +41,7 @@ async def lifespan(app: FastAPI):
     await db.init_db()
     await file_repository.ensure_tables()
     await audio_repository.ensure_tables()
+    await image_repository.ensure_tables()
     await db.fail_interrupted_pauses()
     scheduler = asyncio.create_task(scheduler_loop())
     yield
@@ -77,6 +81,8 @@ app.include_router(documentation_router)
 app.include_router(ollama_router)
 app.include_router(translator_router)
 app.include_router(audio_router)
+app.include_router(image_router)
+app.include_router(tesseract_router)
 
 @app.get("/")
 def root():

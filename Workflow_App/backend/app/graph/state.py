@@ -20,6 +20,10 @@ class GraphState(TypedDict, total=False):
     # audio assets uploaded via the Start node (PostgreSQL-backed)
     audio_assets: Any
     audio_asset_id: Any
+
+    # image assets uploaded via the Start node / Playground (PostgreSQL-backed)
+    image_assets: Any
+    image_asset_id: Any
     
     # execution-scoped runtime variables (name -> value)
     variables: Dict[str, Any]
