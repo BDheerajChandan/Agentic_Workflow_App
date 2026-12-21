@@ -8,11 +8,11 @@ export default function MessageInput({ onSend, onStop, disabled, loading, stream
   const [text, setText] = useState("");
   const att = useAttachments(API_BASE, { bot_id: botId, session_id: sessionId });
 
-  const canSend = !disabled && !att.uploading && (text.trim() || att.files.length > 0);
+  const canSend = !disabled && !att.uploading && (text.trim() || att.count > 0);
 
   const submit = () => {
     if (!canSend) return;
-    onSend(text.trim(), att.files);
+    onSend(text.trim(), att.files, { images: att.images, audio: att.audio });
     setText("");
     att.clear();
   };

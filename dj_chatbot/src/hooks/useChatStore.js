@@ -108,6 +108,9 @@ export function useBot(botId, sessionParam, onSessionChange) {
   const send = async (text, files = [], opts = {}) => {
     const sid = sessionParam;
     if (!sid || pending.has(sid)) return;
+    const images = opts.images || [];
+    const audio = opts.audio || [];
+    const media = { images, audio };
 
     const stamp = Date.now();
     const iso = () => new Date().toISOString();
@@ -116,10 +119,19 @@ export function useBot(botId, sessionParam, onSessionChange) {
     const tmp = {
       id: tmpId,
       role: "user",
-      content: text || files.map((f) => f.file_name).join(", "),
-      meta: files.length
-        ? { files: files.map((f) => ({ file_id: f.file_id, file_name: f.file_name, size_bytes: f.size_bytes })) }
-        : null,
+      content:
+        text ||
+        [...files.map((f) => f.file_name), ...images.map((a) => a.filename), ...audio.map((a) => a.filename)].join(", "),
+      meta:
+        files.length || images.length || audio.length
+          ? {
+              ...(files.length
+                ? { files: files.map((f) => ({ file_id: f.file_id, file_name: f.file_name, size_bytes: f.size_bytes })) }
+                : {}),
+              ...(images.length ? { images } : {}),
+              ...(audio.length ? { audio } : {}),
+            }
+          : null,
       created_at: iso(),
     };
     const placeholder = { id: phId, role: "bot", content: "", streaming: true, created_at: iso() };
@@ -171,7 +183,7 @@ export function useBot(botId, sessionParam, onSessionChange) {
         error: true,
         content: detail || "Something went wrong. Please try again.",
         retryable: true,
-        retry: { text, files },
+        retry: { text, files, images, audio },
         created_at: iso(),
       });
     };
@@ -204,6 +216,7 @@ export function useBot(botId, sessionParam, onSessionChange) {
         onEvent,
         signal: controller.signal,
         retry: !!opts.retry,
+        media,
       });
       if (!finished) {
         drain();
@@ -220,7 +233,7 @@ export function useBot(botId, sessionParam, onSessionChange) {
         );
       } else if (err?.kind === "unsupported" && !sawEvent) {
         try {
-          const res = await api.sendChat(botId, sid, text, files);
+          const res = await api.sendChat(botId, sid, text, files, media);
           patch((m) => [...m.filter((x) => x.id !== tmpId && x.id !== phId), ...res.messages]);
         } catch (e2) {
           fail(e2?.userMessage);

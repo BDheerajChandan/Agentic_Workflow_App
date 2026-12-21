@@ -13,7 +13,9 @@ from pydantic import BaseModel
 from app import db
 from app.graph.builder import build_graph
 from app.output_display import display_mode, render_reply, resolve_output_display
-from app.routers.graph_router import _serialise
+import re
+
+from app.routers.graph_router import _audio_state, _image_state, _serialise
 from app.schemas.graph_schema import Edge, Node
 from app.database import file_repository
 from app.files.registry import FileError
@@ -52,6 +54,8 @@ class SaveMessagesRequest(BaseModel):
 class ChatRequest(BaseModel):
     message: str = ""
     files: list[dict[str, Any]] | None = None
+    image_assets: list[dict[str, Any]] | None = None   # from POST /image/upload
+    audio_assets: list[dict[str, Any]] | None = None   # from POST /audio/upload
 
 class StreamChatRequest(ChatRequest):
     retry: bool = False
@@ -225,6 +229,44 @@ async def save_messages(bot_id: str, session_id: str, payload: SaveMessagesReque
 
 
 # ─── Chat execution ───────────────────────────────────────────────────────────
+_ASSET_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+_MAX_MEDIA = 50
+
+
+def _media_items(raw) -> list[dict]:
+    """Sanitised image/audio asset references (ids only; bytes stay in PostgreSQL)."""
+    out, seen = [], set()
+    for a in (raw or [])[:_MAX_MEDIA]:
+        if not isinstance(a, dict):
+            continue
+        aid = str(a.get("asset_id") or a.get("id") or "").strip()
+        if not _ASSET_ID_RE.match(aid) or aid in seen:
+            continue
+        seen.add(aid)
+        out.append({
+            "asset_id": aid,
+            "filename": a.get("filename"),
+            "size_bytes": a.get("size_bytes"),
+            "width": a.get("width"),
+            "height": a.get("height"),
+        })
+    return out
+
+
+def _attachment_names(files, images, audio) -> str:
+    names = [f["file_name"] for f in files] + [a.get("filename") or a["asset_id"] for a in images + audio]
+    return ", ".join(names)
+
+
+def _user_meta(files, images, audio):
+    meta = {}
+    if files:
+        meta["files"] = _file_meta(files)
+    if images:
+        meta["images"] = images
+    if audio:
+        meta["audio"] = audio
+    return meta or None
 
 def _file_meta(files: list[dict]) -> list[dict]:
     return [
@@ -274,7 +316,7 @@ async def _paused_response(bot, session, flow, exc, user_msg, input_value):
 @router.post("/{bot_id}/sessions/{session_id}/chat")
 async def chat(bot_id: str, session_id: str, payload: ChatRequest):
     message = payload.message.strip()
-    if not message and not payload.files:
+    if not message and not (payload.files or payload.image_assets or payload.audio_assets):
         raise HTTPException(status_code=400, detail="Message is required.")
 
     bot = await _require_bot(bot_id)
@@ -291,10 +333,13 @@ async def chat(bot_id: str, session_id: str, payload: ChatRequest):
     except FileError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
+    images = _media_items(payload.image_assets)
+    audio = _media_items(payload.audio_assets)
+    media_state = {**_audio_state(audio), **_image_state(images)}
     user_msg = {
         "role": "user",
-        "content": message or ", ".join(f["file_name"] for f in files),
-        "meta": {"files": _file_meta(files)} if files else None,
+        "content": message or _attachment_names(files, images, audio),
+        "meta": _user_meta(files, images, audio),
     }
 
     variable_defs = await db.list_variables()
@@ -313,7 +358,7 @@ async def chat(bot_id: str, session_id: str, payload: ChatRequest):
             event_callback=_cb,
             variable_defs=variable_defs, flow_id=bot["flow_id"],
         )
-        return graph.invoke({"input": message, "data": {}, "files": files}), nodes, traces
+        return graph.invoke({"input": message, "data": {}, "files": files, **media_state}), nodes, traces
 
     try:
         result, run_nodes, traces = await asyncio.to_thread(_run)
@@ -361,7 +406,7 @@ async def _is_last_user_message(bot_id: str, session_id: str, content: str) -> b
 @router.post("/{bot_id}/sessions/{session_id}/chat/stream")
 async def chat_stream(bot_id: str, session_id: str, payload: StreamChatRequest):
     message = payload.message.strip()
-    if not message and not payload.files:
+    if not message and not (payload.files or payload.image_assets or payload.audio_assets):
         raise HTTPException(status_code=400, detail="Message is required.")
 
     bot = await _require_bot(bot_id)
@@ -377,10 +422,13 @@ async def chat_stream(bot_id: str, session_id: str, payload: StreamChatRequest):
         raise HTTPException(status_code=400, detail=str(exc))
 
     variable_defs = await db.list_variables()
+    images = _media_items(payload.image_assets)
+    audio = _media_items(payload.audio_assets)
+    media_state = {**_audio_state(audio), **_image_state(images)}
     user_msg = {
         "role": "user",
-        "content": message or ", ".join(f["file_name"] for f in files),
-        "meta": {"files": _file_meta(files)} if files else None,
+        "content": message or _attachment_names(files, images, audio),
+        "meta": _user_meta(files, images, audio),
     }
 
     loop = asyncio.get_running_loop()
@@ -414,7 +462,7 @@ async def chat_stream(bot_id: str, session_id: str, payload: StreamChatRequest):
                 variable_defs=variable_defs, flow_id=bot["flow_id"],
                 token_callback=on_token,
             )
-            result = graph.invoke({"input": message, "data": {}, "files": files})
+            result = graph.invoke({"input": message, "data": {}, "files": files, **media_state})
             put("result", (result, nodes, traces))
         except GenerationCancelled:
             put("cancelled")

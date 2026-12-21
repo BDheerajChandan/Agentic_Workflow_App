@@ -57,7 +57,7 @@ export default function ChatWindow({
               <MessageBubble
                 message={m}
                 onRespond={onRespond}
-                onRetry={(r) => onSend(r.text, r.files, { retry: true })}
+                onRetry={(r) => onSend(r.text, r.files, { retry: true, images: r.images, audio: r.audio })}
               />
             </React.Fragment>
           );

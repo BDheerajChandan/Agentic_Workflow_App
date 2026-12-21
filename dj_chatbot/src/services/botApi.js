@@ -76,12 +76,29 @@ export const getMessages = (botId, sessionId) =>
     `/bots/${encodeURIComponent(botId)}/sessions/${encodeURIComponent(sessionId)}/messages`
   );
 
-export const sendChat = (botId, sessionId, message, files = []) =>
+// Image / audio assets are uploaded first (POST /image/upload, /audio/upload); only references are sent.
+const assetRef = (a) => ({
+  asset_id: a.asset_id,
+  filename: a.filename,
+  size_bytes: a.size_bytes,
+  width: a.width,
+  height: a.height,
+});
+const mediaPayload = (media = {}) => ({
+  image_assets: (media.images || []).map(assetRef),
+  audio_assets: (media.audio || []).map(assetRef),
+});
+
+export const sendChat = (botId, sessionId, message, files = [], media = {}) =>
   request(
     `/bots/${encodeURIComponent(botId)}/sessions/${encodeURIComponent(sessionId)}/chat`,
     {
       method: "POST",
-      body: JSON.stringify({ message, files: files.map((f) => ({ file_id: f.file_id })) }),
+      body: JSON.stringify({
+        message,
+        files: files.map((f) => ({ file_id: f.file_id })),
+        ...mediaPayload(media),
+      }),
     }
   );
 
@@ -130,7 +147,7 @@ const STREAM_IDLE_MS = 90000;
 
 // Live SSE chat. Events are delivered through onEvent. Throws BotError with kind:
 // "unsupported" (endpoint missing), "aborted" (user stopped), "timeout", "connection", "backend", "not_found".
-export async function streamChat(botId, sessionId, message, files = [], { onEvent, signal, retry = false } = {}) {
+export async function streamChat(botId, sessionId, message, files = [], { onEvent, signal, retry = false, media = {} } = {}) {
   const controller = new AbortController();
   let timedOut = false;
   let idle = null;
@@ -151,7 +168,12 @@ export async function streamChat(botId, sessionId, message, files = [], { onEven
       {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-        body: JSON.stringify({ message, retry, files: files.map((f) => ({ file_id: f.file_id })) }),
+        body: JSON.stringify({
+          message,
+          retry,
+          files: files.map((f) => ({ file_id: f.file_id })),
+          ...mediaPayload(media),
+        }),
         signal: controller.signal,
       }
     );
