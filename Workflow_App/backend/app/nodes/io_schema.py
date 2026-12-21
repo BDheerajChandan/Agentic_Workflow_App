@@ -132,11 +132,20 @@ _AE_OUTPUTS = [
     {"key": "result",         "label": "Full Response (JSON)",  "resolve": lambda r: r.get("current_value")},
 ]
 
+def _to_primary(r):
+    """Single image -> extracted text; several images -> JSON object keyed by filename."""
+    cv = r.get("current_value") or {}
+    if (cv.get("image_count") or 1) > 1:
+        return cv.get("results")
+    return (cv.get("ocr") or {}).get("text")
+
 _TO_INPUTS = [
     {"key": "image", "label": "Image (asset id / image object)", "state_key": "image_input", "transient": True},
 ]
 _TO_OUTPUTS = [
-    {"key": "text",                     "label": "Extracted Text",          "resolve": _cv_path("ocr", "text")},
+    {"key": "text",                     "label": "Extracted Text (JSON by filename if several images)", "resolve": _to_primary},
+    {"key": "results",                  "label": "Results by Filename (JSON)", "resolve": _cv_path("results")},
+    {"key": "combined_text",            "label": "Combined Text",           "resolve": _cv_path("ocr", "text")},
     {"key": "ocr",                      "label": "OCR Result (object)",     "resolve": _cv_path("ocr")},
     {"key": "language",                 "label": "OCR Language",            "resolve": _cv_path("ocr", "language")},
     {"key": "psm",                      "label": "Page Segmentation Mode",  "resolve": _cv_path("ocr", "psm")},
@@ -148,6 +157,11 @@ _TO_OUTPUTS = [
     {"key": "filename",                 "label": "Filename",                "resolve": _cv_path("filename")},
     {"key": "processed_image_asset_id", "label": "Processed Image Asset ID", "resolve": _cv_path("processed_image_asset_id")},
     {"key": "processing",               "label": "Processing / Coordinate Transform", "resolve": _cv_path("processing")},
+    {"key": "images",                   "label": "Per-image Results (array)", "resolve": _cv_path("images")},
+    {"key": "image_count",              "label": "Image Count",             "resolve": _cv_path("image_count")},
+    {"key": "texts",                    "label": "Text of Each Image (array)", "resolve": _cv_path("texts")},
+    {"key": "filenames",                "label": "Filenames (array)",       "resolve": _cv_path("filenames")},
+    {"key": "image_asset_ids",          "label": "Image Asset IDs (array)", "resolve": _cv_path("image_asset_ids")},
     {"key": "skew_angle",               "label": "Skew Angle",              "resolve": _cv_path("processing", "skew", "angle")},
     {"key": "pixel_analysis",           "label": "Pixel Box Analysis",      "resolve": _cv_path("pixel_analysis")},
     {"key": "status",                   "label": "Status",                  "resolve": _cv_path("status")},

@@ -989,12 +989,20 @@ function NestedOutput({ data }) {
     return <div style={styles.outputFieldValue}>{String(data)}</div>;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
-      {Object.entries(data).map(([k, v]) => (
-        <div key={k} style={styles.nestedRow}>
-          <span style={styles.nestedKey}>{k}</span>
-          <span style={styles.nestedValue}>{typeof v === "object" ? JSON.stringify(v) : String(v)}</span>
-        </div>
-      ))}
+      {Object.entries(data).map(([k, v]) => {
+        const isObj = v !== null && typeof v === "object";
+        return isObj ? (
+          <div key={k} style={styles.nestedBlock}>
+            <span style={styles.nestedKey}>{k}</span>
+            <pre style={styles.nestedJson}>{JSON.stringify(v, null, 2)}</pre>
+          </div>
+        ) : (
+          <div key={k} style={styles.nestedRow}>
+            <span style={styles.nestedKey}>{k}</span>
+            <span style={styles.nestedValue}>{String(v)}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -1263,8 +1271,10 @@ optionsMenu: {
   outputFieldKey: { fontSize: 10, textTransform: "uppercase", letterSpacing: "0.1em", color: "#6366f1", marginBottom: 6, fontWeight: 600 },
   outputFieldValue: { color: "#e2e8f0", fontSize: 13, wordBreak: "break-word", lineHeight: 1.5 },
   nestedRow:  { display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12 },
-  nestedKey:  { color: "#64748b", minWidth: 60, flexShrink: 0, paddingTop: 1 },
-  nestedValue:{ color: "#cbd5e1", wordBreak: "break-word", lineHeight: 1.5 },
+  nestedKey:  { color: "#64748b", minWidth: 60, maxWidth: "100%", flexShrink: 0, paddingTop: 1, wordBreak: "break-all" },
+  nestedValue:{ color: "#cbd5e1", wordBreak: "break-word", lineHeight: 1.5, minWidth: 0 },
+  nestedBlock:{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, minWidth: 0 },
+  nestedJson: { color: "#cbd5e1", fontSize: 11, margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word", lineHeight: 1.5, minWidth: 0 },
 
   playgroundWrapper: {
     position: "absolute", top: 0, right: 0,

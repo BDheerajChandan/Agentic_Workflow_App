@@ -24,6 +24,8 @@ MIN_SIDE = 8
 LIST_TIMEOUT = float(os.getenv("TESSERACT_LIST_TIMEOUT", "10"))
 DEFAULT_TIMEOUT = 120
 OSD_MIN_CONF = 1.5
+OSD_TIMEOUT = float(os.getenv("OCR_OSD_TIMEOUT", "45"))
+OSD_MAX_SIDE = 1600
 MAX_REGIONS = 80
 PSM_OPTIONS = (3, 4, 6, 7, 8, 11, 12, 13)
 ORIENTATION_MODES = ("region_wise_auto", "whole_page_osd", "off")
@@ -368,7 +370,9 @@ def _lang_error(stderr: str) -> OcrError | None:
 def _stdin_run(img, args: list[str], timeout: float) -> str:
     cmd = [tesseract_cmd(), "stdin", "stdout", *args]
     try:
-        proc = subprocess.run(cmd, input=encode_png(img), capture_output=True, timeout=max(timeout, 1))
+        env = os.environ.copy()
+        env.setdefault("OMP_THREAD_LIMIT", "1")  # avoids OpenMP thread oversubscription stalls
+        proc = subprocess.run(cmd, input=encode_png(img), capture_output=True, timeout=max(timeout, 1), env=env)
     except subprocess.TimeoutExpired:
         raise OcrError("OCR timed out. Increase the OCR timeout or use a smaller image.")
     except OSError:
@@ -433,13 +437,18 @@ def ocr_data(img, lang, psm, timeout) -> dict:
 
 
 def ocr_osd(img, timeout) -> dict:
+    """Orientation/script detection over stdin only (no pytesseract temp-file fallback)."""
+    m = max(img.shape[:2])
+    if m > OSD_MAX_SIDE:
+        f = OSD_MAX_SIDE / m
+        img = cv2.resize(img, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)
     try:
-        out = _stdin_run(img, ["--psm", "0"], timeout)
-        rot = re.search(r"Rotate:\s*(\d+)", out)
-        conf = re.search(r"Orientation confidence:\s*([\d.]+)", out)
-        return {"rotate": int(rot.group(1)) if rot else 0, "orientation_conf": float(conf.group(1)) if conf else 0.0}
+        out = _stdin_run(img, ["--psm", "0", "-c", "min_characters_to_try=5"], timeout)
     except _StdinFailed:
-        return _pytesseract_fallback("osd", img, "osd", 0, timeout)
+        raise OcrError("there is too little text to detect the orientation")
+    rot = re.search(r"Rotate:\s*(\d+)", out)
+    conf = re.search(r"Orientation confidence:\s*([\d.]+)", out)
+    return {"rotate": int(rot.group(1)) if rot else 0, "orientation_conf": float(conf.group(1)) if conf else 0.0}
 
 
 # ───────────────────────── orientation ─────────────────────────
@@ -471,12 +480,12 @@ def whole_page_osd(img, installed, clock: _Clock):
     if "osd" not in installed:
         info["warning"] = "osd.traineddata is not installed; orientation detection was skipped. " + INSTALL_HELP
         return img, info
+    budget = min(clock.left(), OSD_TIMEOUT)
     try:
-        osd = ocr_osd(img, clock.left())
+        osd = ocr_osd(img, budget)
     except OcrError as exc:
-        if "timed out" in str(exc):
-            raise
-        info["warning"] = "Orientation detection failed; the image was used as is."
+        # Orientation detection is best-effort: never fail the whole run because of it.
+        info["warning"] = f"Orientation detection skipped ({str(exc).rstrip('.')}); the image was used as is."
         return img, info
     conf = float(osd.get("orientation_conf", 0.0))
     rot = int(osd.get("rotate", 0)) % 360

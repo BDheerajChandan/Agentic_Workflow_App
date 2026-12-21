@@ -216,7 +216,11 @@ function OriginalPreview({ asset }) {
 
 export default function TesseractOcrSettings({ localData, patch }) {
   const mode = localData.config_mode || "static";
-  const asset = localData.image_asset || null;
+  const assets = (
+    Array.isArray(localData.image_assets) && localData.image_assets.length
+      ? localData.image_assets
+      : localData.image_asset ? [localData.image_asset] : []
+  ).map((a) => ({ ...a, id: a.id || a.asset_id })).filter((a) => a.id);
   const languages = Array.isArray(localData.languages) && localData.languages.length ? localData.languages : ["eng"];
   const pre = mergePreprocess(localData.preprocess);
   const stroke = mergeStroke(localData.stroke);
@@ -225,6 +229,8 @@ export default function TesseractOcrSettings({ localData, patch }) {
   const orientation = localData.orientation_mode || "off";
 
   const inputRef = useRef(null);
+  const [selectedId, setSelectedId] = useState(null);
+  const asset = assets.find((a) => a.id === selectedId) || assets[0] || null;
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
   const [proc, setProc] = useState({ url: "", blob: null, loading: false, error: "" });
@@ -250,30 +256,45 @@ export default function TesseractOcrSettings({ localData, patch }) {
   };
   const onLanguages = useCallback((next) => patch({ languages: next }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const saveAssets = (list) =>
+    patch({ image_assets: list, image_asset: list[0] || null });
+
   const onPick = async (e) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files || []);
     e.target.value = "";
-    if (!file) return;
-    if (!isImageName(file.name)) {
-      setError("Unsupported file type. Use PNG, JPG, JPEG, BMP, TIF, TIFF or WEBP.");
-      return;
-    }
-    setError("");
+    if (!files.length) return;
+    const problems = [];
+    const added = [];
     setProgress(0);
-    try {
-      const res = await uploadImage(BASE_URL, file, setProgress);
-      patch({
-        image_asset: {
-          id: res.asset_id, filename: file.name, size_bytes: res.size_bytes,
-          width: res.width, height: res.height,
-        },
-      });
-      clearProcessed();
-    } catch (err) {
-      setError(err.message || "Upload failed.");
-    } finally {
-      setProgress(null);
+    for (const file of files) {
+      if (!isImageName(file.name)) {
+        problems.push(`${file.name}: unsupported type (use PNG, JPG, JPEG, BMP, TIF, TIFF or WEBP).`);
+        continue;
+      }
+      try {
+        const res = await uploadImage(BASE_URL, file, setProgress);
+        added.push({
+          id: res.asset_id, asset_id: res.asset_id, filename: file.name,
+          size_bytes: res.size_bytes, width: res.width, height: res.height,
+        });
+      } catch (err) {
+        problems.push(`${file.name}: ${err.message || "upload failed."}`);
+      }
     }
+    setError(problems.join(" "));
+    setProgress(null);
+    if (added.length) {
+      const known = new Set(assets.map((a) => a.id));
+      saveAssets([...assets, ...added.filter((a) => !known.has(a.id))]);
+      setSelectedId(added[0].id);
+      clearProcessed();
+    }
+  };
+
+  const removeAsset = (id) => {
+    saveAssets(assets.filter((a) => a.id !== id));
+    if (selectedId === id) setSelectedId(null);
+    clearProcessed();
   };
 
   const requestPreview = async (view) => {
@@ -331,7 +352,7 @@ export default function TesseractOcrSettings({ localData, patch }) {
   };
 
   const errors = [
-    mode === "static" && !asset?.id && "Upload an image.",
+    mode === "static" && !assets.length && "Upload at least one image.",
     pre.adaptive.enabled && Number(pre.adaptive.block_size) % 2 === 0 && "Adaptive block size must be odd.",
     stroke.enabled && (stroke.min_width === "" || stroke.max_width === "") && "Enter minimum and maximum stroke width.",
     stroke.enabled && Number(stroke.max_width) <= Number(stroke.min_width) && "Maximum stroke width must be greater than the minimum.",
@@ -345,14 +366,12 @@ export default function TesseractOcrSettings({ localData, patch }) {
     <>
       <ModeToggle mode={mode} onChange={(val) => patch({ config_mode: val })} />
 
-      {mode === "static" ? (
+            {mode === "static" ? (
         <div style={fieldWrap}>
-          <div style={sectionNote}>Upload Image (PNG, JPG, JPEG, BMP, TIF, TIFF, WEBP)</div>
-          <input ref={inputRef} type="file" accept={IMAGE_ACCEPT} onChange={onPick} style={{ display: "none" }} />
+          <div style={sectionNote}>Upload one or more images (PNG, JPG, JPEG, BMP, TIF, TIFF, WEBP). Each image is OCR'd separately.</div>
+          <input ref={inputRef} type="file" accept={IMAGE_ACCEPT} multiple onChange={onPick} style={{ display: "none" }} />
 
-          {progress !== null ? (
-            <div style={sectionNote}>Uploading… {progress}%</div>
-          ) : asset?.id ? (
+          {asset && (
             <>
               <div style={previewBox}>
                 <OriginalPreview key={asset.id} asset={asset} />
@@ -362,20 +381,57 @@ export default function TesseractOcrSettings({ localData, patch }) {
                 {asset.width && asset.height ? ` · ${asset.width} x ${asset.height}` : ""}
                 {asset.size_bytes ? ` · ${fmtSize(asset.size_bytes)}` : ""}
               </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button type="button" style={btn} onClick={() => inputRef.current?.click()}>Replace</button>
-                <button type="button" style={btn} onClick={() => { patch({ image_asset: null }); clearProcessed(); }}>Remove</button>
-                <a style={{ ...btn, textDecoration: "none" }} href={`${BASE_URL}/image/${asset.id}/content?download=true`}>Save Original</a>
-              </div>
             </>
-          ) : (
-            <button type="button" style={btn} onClick={() => inputRef.current?.click()}>Choose Image</button>
+          )}
+
+          {assets.length > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
+              {assets.map((a, i) => (
+                <div
+                  key={a.id}
+                  onClick={() => setSelectedId(a.id)}
+                  style={{
+                    ...chip, cursor: "pointer", justifyContent: "space-between",
+                    borderColor: a.id === asset?.id ? "#a78bfa" : "#334155",
+                  }}
+                >
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {i + 1}. {a.filename}
+                  </span>
+                  <button
+                    type="button" title="Remove"
+                    onClick={(e) => { e.stopPropagation(); removeAsset(a.id); }}
+                    style={{ background: "transparent", border: "none", color: "#fca5a5", cursor: "pointer", fontSize: 11 }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {progress !== null && <div style={sectionNote}>Uploading… {progress}%</div>}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" style={btn} disabled={progress !== null} onClick={() => inputRef.current?.click()}>
+              {assets.length ? "Add Images" : "Choose Images"}
+            </button>
+            {assets.length > 1 && (
+              <button type="button" style={btn} onClick={() => { saveAssets([]); setSelectedId(null); clearProcessed(); }}>Remove All</button>
+            )}
+            {asset && (
+              <a style={{ ...btn, textDecoration: "none" }} href={`${BASE_URL}/image/${asset.id}/content?download=true`}>Save Original</a>
+            )}
+          </div>
+          {assets.length > 1 && (
+            <div style={{ ...sectionNote, marginTop: 6, marginBottom: 0 }}>
+              Previews and CSV export use the selected image; a run processes all {assets.length}.
+            </div>
           )}
         </div>
       ) : (
         <div style={sectionNote}>
           Dynamic: the image is resolved at run time from Input Value Mapping (target "Image"), an image attached to the
-          Start node or Playground, or a connected node. The uploaded static image is kept but not used.
+          Start node or Playground, or a connected node. Several images are processed one by one. The uploaded static images are kept but not used.
         </div>
       )}
 
