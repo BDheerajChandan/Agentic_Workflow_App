@@ -57,7 +57,7 @@
         "protocol": "http",
         "health_check": "/",
         "container_name": "dj_workflow_backend",
-        "docker_image": "python:3.11",
+        "docker_image": "dj-workflow-python:3.11",
         "enabled": true,
         "auto_start": false,
         "auto_restart": true,
