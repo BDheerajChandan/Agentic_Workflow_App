@@ -15,6 +15,7 @@ import HitlNode from "../nodes/hitl/HitlNode.jsx";
 import FileReaderNode from "../nodes/file_reader/FileReaderNode.jsx";
 import IfElseNode from "../nodes/if_else/IfElseNode.jsx";
 import SwitchNode from "../nodes/switch/SwitchNode.jsx";
+import LoopNode from "../nodes/loop/LoopNode.jsx";
 import AqiNode from "../nodes/aqi/AqiNode.jsx";
 import NlpNode from "../nodes/nlp/NlpNode.jsx";
 import SearchUrlsNode from "../nodes/search_urls/SearchUrlsNode.jsx";
@@ -34,6 +35,7 @@ import HitlSettings from "./settings/hitlSettings.jsx";
 import FileReaderSettings from "./settings/fileReaderSettings.jsx";
 import IfElseSettings from "./settings/ifElseSettings.jsx";
 import SwitchSettings from "./settings/switchSettings.jsx";
+import LoopSettings from "./settings/loopSettings.jsx";
 import AqiSettings from "./settings/aqiSettings.jsx";
 import NlpSettings from "./settings/nlpSettings.jsx";
 import SearchUrlsSettings from "./settings/searchUrlsSettings.jsx";
@@ -49,6 +51,7 @@ import TesseractOcrSettings from "./settings/tesseractOcrSettings.jsx";
 import { freshTesseractDefaults } from "./settings/tesseractDefaults.js";
 
 export const nodeTypes = {
+  loop: LoopNode,
   start: StartNode,
   type_converter: TypeConverterNode,
   output: OutputNode,
@@ -76,6 +79,7 @@ export const nodeTypes = {
 };
 
 export const settingsRegistry: Record<string, any> = {
+  loop: LoopSettings,
   start: StartSettings,
   type_converter: TypeConverterSettings,
   output: OutputSettings,
@@ -105,6 +109,7 @@ export const settingsRegistry: Record<string, any> = {
 // Nodes whose Settings Panel shows the Variable (Assign / Read) section.
 // Add a node type here to enable variables for it — no other change required.
 export const variableCapableNodes = new Set<string>([
+  "loop",
   "start",
   "type_converter",
   "output",
@@ -198,6 +203,7 @@ export const nodeDefaults: Record<string, Record<string, any>> = {
     formats: [],
     output_folder: "",
   },
+  loop: { input: "", mode: "replace" },
   switch: {
     input: "",
     cases: [{ id: "c1", value: "", type: "auto", label: "" }],
@@ -236,6 +242,7 @@ export const extraSidebarNodes = [
   { type: "hitl",             label: "HITL",             icon: "🙋", color: "#fbbf24", bg: "rgba(251,191,36,0.08)",  border: "rgba(251,191,36,0.3)",  desc: "Approval / suggestion / questions" },
   { type: "if_else",          label: "If-Else",          icon: "⑂",  color: "#60a5fa", bg: "rgba(96,165,250,0.08)",  border: "rgba(96,165,250,0.3)",  desc: "Multi-condition branch" },
   { type: "switch",           label: "Switch",           icon: "⇶",  color: "#e879f9", bg: "rgba(232,121,249,0.08)", border: "rgba(232,121,249,0.3)", desc: "Multi-case routing" },
+  { type: "loop",             label: "Loop",             icon: "↻",  color: "#fb923c", bg: "rgba(249,115,22,0.08)",  border: "rgba(249,115,22,0.3)",  desc: "For each item in a collection" },
   { type: "aqi",              label: "AQI",              icon: "🌫", color: "#a3e635", bg: "rgba(163,230,53,0.08)",  border: "rgba(163,230,53,0.3)",  desc: "City air quality + download" },
   { type: "nlp",              label: "NLP",              icon: "🧬", color: "#fb7185", bg: "rgba(251,113,133,0.08)", border: "rgba(251,113,133,0.3)", desc: "19 selectable NLP features" },
   { type: "search_urls",      label: "Search_URLs",      icon: "🔎", color: "#38bdf8", bg: "rgba(56,189,248,0.08)",  border: "rgba(56,189,248,0.3)",  desc: "DuckDuckGo / Google → URLs" },

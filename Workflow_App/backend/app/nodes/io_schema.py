@@ -398,6 +398,13 @@ NODE_IO: dict[str, dict] = {
         "inputs": _WS_INPUTS,
         "outputs": _ws_outputs(),
     },
+    "loop": {
+        "inputs": [{"key": "items", "label": "Input Array", "state_key": "current_value"}],
+        "outputs": [
+            {"key": "output", "label": "Loop Output", "resolve": lambda r: r.get("current_value")},
+            {"key": "count", "label": "Item Count", "resolve": _data_path("loop", "count")},
+        ],
+    },
     "audio_extractor": {"inputs": _AE_INPUTS, "outputs": _AE_OUTPUTS},
     "tesseract_ocr": {"inputs": _TO_INPUTS, "outputs": _TO_OUTPUTS},
 }

@@ -3,7 +3,7 @@
 import json
 import time
 
-from langgraph.graph import StateGraph, END
+from langgraph.graph import StateGraph, START, END
 
 from app.graph.state import GraphState
 from app.nodes.io_schema import find_input, find_output, get_node_io, primary_value
@@ -36,6 +36,35 @@ def _safe(obj):
         return str(obj)
 
 
+def _loop_owners(nodes, edges):
+    """Map each node inside a loop body to its innermost loop id."""
+    adj = {}
+    for e in edges:
+        adj.setdefault(e.source, []).append(e)
+    bodies = {}
+    for loop in (n.id for n in nodes if n.type == "loop"):
+        seen = set()
+        stack = [e.target for e in adj.get(loop, []) if e.sourceHandle == "item"]
+        while stack:
+            cur = stack.pop()
+            if cur != loop and cur not in seen:
+                seen.add(cur)
+                stack.extend(e.target for e in adj.get(cur, []))
+        for e in edges:
+            if e.target in seen and e.source not in seen and not (
+                e.source == loop and e.sourceHandle == "item"
+            ):
+                raise Exception(
+                    "Loop: nodes on the 'Each Item' path cannot also be connected "
+                    "from outside the loop body or from 'Done'."
+                )
+        bodies[loop] = seen
+    owners = {}
+    for loop, body in sorted(bodies.items(), key=lambda kv: -len(kv[1])):
+        owners.update({nid: loop for nid in body})
+    return owners
+
+
 def build_graph(
     nodes,
     edges,
@@ -57,14 +86,10 @@ def build_graph(
     if initial_variables:
         runtime.load_values(initial_variables)
 
-    overrides = node_overrides or {}
-
-    targets = set()
-    for edge in edges:
-        targets.add(edge.target)
-
-    graph = StateGraph(GraphState)
+    overrides = dict(node_overrides or {})
+    owners = _loop_owners(nodes, edges)
     node_configs = {}
+    functions = {}
 
     for node in nodes:
 
@@ -111,7 +136,7 @@ def build_graph(
                             "__flow_id": flow_id,
                             "__node_id": node_id,
                             "__variables": runtime.snapshot(),
-                            "__stream": token_callback,
+                            "__stream": None if node_id in owners else token_callback,
                         },
                     )
 
@@ -194,26 +219,78 @@ def build_graph(
 
             return wrapped
 
-        graph.add_node(
-            node.id,
-            create_wrapped_function(
+        functions[node.id] = create_wrapped_function(
                 node_fn,
                 node.data,
                 node.id,
                 node.type,
                 parse_variable_config(node.data, node.type),
-            )
         )
+
+    branch_ids = {n.id for n in nodes if n.type in BRANCH_TYPES}
+    if_else_ids = {n.id for n in nodes if n.type == "if_else"}
+    loop_ids = {n.id for n in nodes if n.type == "loop"}
+
+    def compile_scope(scope, entries):
+        members = [n for n in nodes if owners.get(n.id) == scope]
+        ids = {n.id for n in members}
+        graph = StateGraph(GraphState)
+        for n in members:
+            graph.add_node(n.id, functions[n.id])
+        for nid in entries:
+            graph.add_edge(START, nid)
+
+        branch_routes: dict = {}
+        for edge in edges:
+            if edge.source not in ids or edge.target not in ids:
+                continue  # crosses a loop boundary
+            if edge.source in loop_ids and edge.sourceHandle == "item":
+                continue
+            if edge.source in branch_ids:
+                handle = getattr(edge, "sourceHandle", None) or "default"
+                if edge.source in if_else_ids and handle not in ("true", "false"):
+                    continue  # legacy If-Else Default edge: never traversed, never converted
+                branch_routes.setdefault(edge.source, {}).setdefault(handle, []).append(edge.target)
+            else:
+                graph.add_edge(edge.source, edge.target)
+
+        for nid, routes in branch_routes.items():
+            graph.add_conditional_edges(nid, _router(nid, routes))
+
+        output_found = False
+        for n in members:
+            if n.type == "output":
+                graph.add_edge(n.id, END)
+                output_found = True
+
+        if scope is None and not output_found and members[-1].id not in branch_ids:
+            graph.add_edge(members[-1].id, END)
+
+        return graph.compile()
+
+    for loop_id in loop_ids:
+        item_targets = list(dict.fromkeys(
+            e.target for e in edges
+            if e.source == loop_id and e.sourceHandle == "item" and e.target != loop_id
+        ))
+        if item_targets:
+            body = compile_scope(loop_id, item_targets)
+            overrides[loop_id] = {
+                **overrides.get(loop_id, {}),
+                "__body": lambda s, g=body: g.invoke(s, {"recursion_limit": 100}),
+            }
 
     if entry_node_id:
         if entry_node_id not in node_configs:
             raise Exception(f"Resume entry node '{entry_node_id}' not found.")
         entry = entry_node_id
     else:
-        entry_nodes = [node.id for node in nodes if node.id not in targets]
+        # edges returning from a body to its loop don't count as incoming
+        targets = {e.target for e in edges if owners.get(e.source) != e.target}
+        entry_nodes = [n.id for n in nodes if n.id not in targets and n.id not in owners]
 
         if not entry_nodes:
-            start_nodes = [node.id for node in nodes if node.type == "start"]
+            start_nodes = [n.id for n in nodes if n.type == "start"]
             if start_nodes:
                 entry = start_nodes[0]
             else:
@@ -223,32 +300,4 @@ def build_graph(
         else:
             entry = entry_nodes[0]
 
-    graph.set_entry_point(entry)
-
-    branch_ids = {n.id for n in nodes if n.type in BRANCH_TYPES}
-    if_else_ids = {n.id for n in nodes if n.type == "if_else"}
-    branch_routes: dict = {}
-    for edge in edges:
-        if edge.source in branch_ids:
-            handle = getattr(edge, "sourceHandle", None) or "default"
-            if edge.source in if_else_ids and handle not in ("true", "false"):
-                continue  # legacy If-Else Default edge: never traversed, never converted
-            branch_routes.setdefault(edge.source, {}).setdefault(handle, []).append(edge.target)
-        else:
-            graph.add_edge(edge.source, edge.target)
-
-    for nid, routes in branch_routes.items():
-        graph.add_conditional_edges(nid, _router(nid, routes))
-
-    output_found = False
-    for node in nodes:
-        if node.type == "output":
-            graph.add_edge(node.id, END)
-            output_found = True
-
-    if not output_found:
-        last_node = nodes[-1]
-        if last_node.id not in branch_ids:
-            graph.add_edge(last_node.id, END)
-
-    return graph.compile()
+    return compile_scope(None, [entry])
